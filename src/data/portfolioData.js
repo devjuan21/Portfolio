@@ -172,20 +172,17 @@ export const PORTFOLIO_DATA = {
 
   education: {
     heading: 'Education',
-    description:
-      'Academic foundation in information technology. Update the bracketed fields in src/data/portfolioData.js with your school details.',
+    description: 'Academic foundation in information technology and software development.',
     entries: [
       {
         id: 'bsit',
         degree: 'Bachelor of Science in Information Technology (BSIT)',
-        institution: '[Your University / College Name]',
-        period: '[Academic Year, e.g., 2022 – Present]',
-        location: '[City, Province / Country]',
-        standing: '[Current Year Level / Expected Graduation]',
+        institution: 'Pamantasan ng Lungsod ng Muntinlupa',
+        period: '2023 – Present',
+        location: 'Muntinlupa City, Philippines',
         highlights: [
           'Coursework in web development, database management systems, data structures, and systems integration.',
           'Hands-on academic projects spanning full-stack web apps and microcontroller-based prototypes.',
-          '[Optional: Add Dean’s List, student organization, or capstone specialization here]',
         ],
       },
     ],

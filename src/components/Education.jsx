@@ -32,7 +32,7 @@ export function Education({ education }) {
                     <div className="education-meta">
                       <span className="education-period">{entry.period}</span>
                       <span>{entry.location}</span>
-                      <span>{entry.standing}</span>
+                      {entry.standing ? <span>{entry.standing}</span> : null}
                     </div>
                   </div>
 
