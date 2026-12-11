@@ -615,6 +615,13 @@
 .project-title {
   font-size: var(--text-2xl);
   line-height: 1.25;
+  margin-bottom: var(--space-2);
+}
+
+.project-tagline {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent);
   margin-bottom: var(--space-3);
 }
 
@@ -623,7 +630,7 @@
   line-height: 1.65;
   color: var(--text-secondary);
   max-width: 68ch;
-  margin-bottom: var(--space-5);
+  margin-bottom: 0;
 }
 
 .project-features {
