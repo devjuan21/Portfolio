@@ -1,11 +1,16 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
-import { AlertCircle, ArrowUpRight, Check, Copy, Loader2, MapPin, Send } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Loader2, MapPin, Send } from 'lucide-react';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { SocialIcon } from './SocialIcon';
+import { Toast } from './Toast';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PLACEHOLDER_VALUES = new Set(['your_service_id', 'your_template_id', 'your_public_key']);
+const PLACEHOLDER_VALUES = new Set([
+  'your_service_id',
+  'your_template_id',
+  'your_public_key',
+]);
 
 const INITIAL_FORM = {
   name: '',
@@ -15,16 +20,19 @@ const INITIAL_FORM = {
   companyWebsite: '',
 };
 
+function isValidEnvValue(value) {
+  return Boolean(value) && !PLACEHOLDER_VALUES.has(value.toLowerCase());
+}
+
 function getEmailJsConfig() {
   const serviceId = (import.meta.env.VITE_EMAILJS_SERVICE_ID || '').trim();
   const templateId = (import.meta.env.VITE_EMAILJS_TEMPLATE_ID || '').trim();
   const publicKey = (import.meta.env.VITE_EMAILJS_PUBLIC_KEY || '').trim();
 
   const isConfigured =
-    Boolean(serviceId && templateId && publicKey) &&
-    !PLACEHOLDER_VALUES.has(serviceId) &&
-    !PLACEHOLDER_VALUES.has(templateId) &&
-    !PLACEHOLDER_VALUES.has(publicKey);
+    isValidEnvValue(serviceId) &&
+    isValidEnvValue(templateId) &&
+    isValidEnvValue(publicKey);
 
   return { serviceId, templateId, publicKey, isConfigured };
 }
@@ -56,17 +64,38 @@ export function Contact({ contact, personal, socials }) {
   const { ref, isVisible } = useScrollReveal();
   const [values, setValues] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState('idle'); // 'idle' | 'sending' | 'success' | 'error'
-  const [errorMessage, setErrorMessage] = useState('');
+  const [buttonState, setButtonState] = useState('idle'); // 'idle' | 'sending' | 'success'
+  const [toast, setToast] = useState(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const isSubmittingRef = useRef(false);
+  const buttonResetTimerRef = useRef(null);
   const fieldRefs = {
     name: useRef(null),
     email: useRef(null),
     subject: useRef(null),
     message: useRef(null),
   };
+
+  useEffect(() => {
+    return () => {
+      if (buttonResetTimerRef.current) {
+        window.clearTimeout(buttonResetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback((type, message) => {
+    setToast({
+      id: Date.now(),
+      type,
+      message,
+    });
+  }, []);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -80,9 +109,12 @@ export function Contact({ contact, personal, socials }) {
       });
     }
 
-    if (status === 'success' || status === 'error') {
-      setStatus('idle');
-      setErrorMessage('');
+    if (buttonState === 'success') {
+      if (buttonResetTimerRef.current) {
+        window.clearTimeout(buttonResetTimerRef.current);
+        buttonResetTimerRef.current = null;
+      }
+      setButtonState('idle');
     }
   };
 
@@ -90,7 +122,7 @@ export function Contact({ contact, personal, socials }) {
     event.preventDefault();
 
     // Prevent duplicate submissions while a request is in flight
-    if (isSubmittingRef.current || status === 'sending') {
+    if (isSubmittingRef.current || buttonState === 'sending') {
       return;
     }
 
@@ -102,8 +134,6 @@ export function Contact({ contact, personal, socials }) {
     const nextErrors = validateForm(values);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      setStatus('idle');
-      setErrorMessage('');
       const firstErrorField = ['name', 'email', 'subject', 'message'].find(
         (key) => nextErrors[key]
       );
@@ -115,17 +145,18 @@ export function Contact({ contact, personal, socials }) {
 
     const { serviceId, templateId, publicKey, isConfigured } = getEmailJsConfig();
     if (!isConfigured) {
-      setStatus('error');
-      setErrorMessage(
-        'Email delivery is not configured yet. Add VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, and VITE_EMAILJS_PUBLIC_KEY to your .env file and restart the dev server.'
-      );
+      showToast('error', "Couldn't send your message. Please try again.");
       return;
+    }
+
+    if (buttonResetTimerRef.current) {
+      window.clearTimeout(buttonResetTimerRef.current);
+      buttonResetTimerRef.current = null;
     }
 
     isSubmittingRef.current = true;
     setErrors({});
-    setErrorMessage('');
-    setStatus('sending');
+    setButtonState('sending');
 
     const trimmed = {
       name: values.name.trim(),
@@ -134,28 +165,37 @@ export function Contact({ contact, personal, socials }) {
       message: values.message.trim(),
     };
 
+    const templateParams = {
+      from_name: trimmed.name,
+      from_email: trimmed.email,
+      reply_to: trimmed.email,
+      subject: trimmed.subject,
+      message: trimmed.message,
+    };
+
     try {
-      await emailjs.send(
+      const response = await emailjs.send(
         serviceId,
         templateId,
-        {
-          from_name: trimmed.name,
-          from_email: trimmed.email,
-          reply_to: trimmed.email,
-          subject: trimmed.subject,
-          message: trimmed.message,
-          to_email: personal.email,
-        },
+        templateParams,
         { publicKey }
       );
 
+      if (!response || response.status !== 200) {
+        throw new Error('Unexpected EmailJS response');
+      }
+
       setValues(INITIAL_FORM);
-      setStatus('success');
+      setButtonState('success');
+      showToast('success', 'Message sent successfully.');
+
+      buttonResetTimerRef.current = window.setTimeout(() => {
+        setButtonState('idle');
+        buttonResetTimerRef.current = null;
+      }, 2600);
     } catch {
-      setStatus('error');
-      setErrorMessage(
-        `Could not send your message right now. Your details are still here—please try again, or email ${personal.email} directly.`
-      );
+      setButtonState('idle');
+      showToast('error', "Couldn't send your message. Please try again.");
     } finally {
       isSubmittingRef.current = false;
     }
@@ -171,9 +211,8 @@ export function Contact({ contact, personal, socials }) {
     }
   };
 
-  const isSending = status === 'sending';
-  const isSuccess = status === 'success';
-  const isError = status === 'error';
+  const isSending = buttonState === 'sending';
+  const isSuccess = buttonState === 'success';
 
   return (
     <section id="contact" className="section" aria-labelledby="contact-heading">
@@ -411,45 +450,12 @@ export function Contact({ contact, personal, socials }) {
                   )}
                 </button>
               </div>
-
-              {isSuccess ? (
-                <div
-                  className="form-feedback form-feedback--ready form-feedback--animate"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <div className="form-feedback-header">
-                    <span className="success-badge" aria-hidden="true">
-                      <Check size={14} />
-                    </span>
-                    <p className="form-feedback-title">Message sent successfully</p>
-                  </div>
-                  <p className="form-feedback-text">
-                    Thanks for reaching out. Your message has been delivered to {personal.email},
-                    and I will reply directly to your email address.
-                  </p>
-                </div>
-              ) : null}
-
-              {isError ? (
-                <div
-                  className="form-feedback form-feedback--error form-feedback--animate"
-                  role="alert"
-                  aria-live="assertive"
-                >
-                  <div className="form-feedback-header">
-                    <span className="error-badge" aria-hidden="true">
-                      <AlertCircle size={14} />
-                    </span>
-                    <p className="form-feedback-title">Unable to send message</p>
-                  </div>
-                  <p className="form-feedback-text">{errorMessage}</p>
-                </div>
-              ) : null}
             </form>
           </div>
         </div>
       </div>
+
+      <Toast toast={toast} onDismiss={dismissToast} />
     </section>
   );
 }

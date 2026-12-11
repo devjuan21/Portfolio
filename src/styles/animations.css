@@ -581,35 +581,6 @@
   background-color: var(--bg-primary);
 }
 
-.form-feedback--animate {
-  animation: feedbackPopIn 320ms var(--ease-out) both;
-}
-
-.success-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  background-color: var(--status-success);
-  color: var(--text-on-accent);
-  flex-shrink: 0;
-  animation: successCheckPop 380ms var(--ease-out) 80ms both;
-}
-
-.error-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  background-color: var(--status-error);
-  color: #ffffff;
-  flex-shrink: 0;
-}
-
 .icon-spin {
   animation: iconSpin 850ms linear infinite;
 }
@@ -623,16 +594,88 @@
   }
 }
 
-.form-feedback-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+/* ==========================================================================
+   Minimal Floating Toast Notification (Solid Colors, Dark & Light)
+   ========================================================================== */
+.toast-viewport {
+  position: fixed;
+  right: max(var(--space-6), env(safe-area-inset-right));
+  bottom: max(var(--space-6), env(safe-area-inset-bottom));
+  z-index: 120;
+  pointer-events: none;
 }
 
-@keyframes feedbackPopIn {
+.toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 260px;
+  max-width: 360px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  animation: toastFadeIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.toast-item--exiting {
+  animation: toastFadeOut 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toast-icon--success {
+  color: var(--accent);
+}
+
+.toast-icon--error {
+  color: var(--status-error);
+}
+
+.toast-message {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-secondary);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.toast-close:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-elevated);
+  border-color: var(--border-subtle);
+}
+
+@keyframes toastFadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -640,18 +683,14 @@
   }
 }
 
-@keyframes successCheckPop {
-  0% {
+@keyframes toastFadeOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
     opacity: 0;
-    transform: scale(0.4);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(1.12);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
+    transform: translateY(6px);
   }
 }
 
@@ -960,6 +999,18 @@ html.theme-cinematic-settle .scroll-top-btn {
   .schematic-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .toast-viewport {
+    left: max(var(--space-4), env(safe-area-inset-left));
+    right: max(var(--space-4), env(safe-area-inset-right));
+    bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  }
+
+  .toast-item {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -978,6 +1029,11 @@ html.theme-cinematic-settle .scroll-top-btn {
   }
 
   .icon-spin {
+    animation: none !important;
+  }
+
+  .toast-item,
+  .toast-item--exiting {
     animation: none !important;
   }
 
