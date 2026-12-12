@@ -1,3 +1,4 @@
+import { useScrollReveal } from '../hooks/useScrollReveal';
 import { SocialIcon } from './SocialIcon';
 
 const INSTAGRAM_LINK = {
@@ -7,6 +8,7 @@ const INSTAGRAM_LINK = {
 };
 
 export function Footer({ personal, navigation, socials }) {
+  const { ref } = useScrollReveal({ threshold: 0.05, rootMargin: '0px 0px 0px 0px' });
   const year = new Date().getFullYear();
 
   const github = socials.find((item) => item.id === 'github');
@@ -16,8 +18,8 @@ export function Footer({ personal, navigation, socials }) {
   );
 
   return (
-    <footer className="site-footer">
-      <div className="container footer-inner">
+    <footer ref={ref} className="site-footer">
+      <div className="container footer-inner reveal-stagger" style={{ '--stagger-index': 0 }}>
         <div className="footer-brand-group">
           <a href="#home" className="brand-link" translate="no">
             <span>{personal.brandMark}</span>
