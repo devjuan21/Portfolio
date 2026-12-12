@@ -31,6 +31,11 @@
   --status-success-bg: #112419;
   --status-success-border: #166534;
 
+  /* Scrollbar — Dark Mode */
+  --scrollbar-thumb: #10b981;
+  --scrollbar-thumb-hover: #059669;
+  --scrollbar-track: transparent;
+
   /* Elevation — Dark Mode */
   --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.45);
   --shadow-subtle: 0 4px 14px rgba(0, 0, 0, 0.35);
@@ -118,6 +123,11 @@
   --status-success: #16a34a;
   --status-success-bg: #f0fdf4;
   --status-success-border: #bbf7d0;
+
+  /* Scrollbar — Light Mode */
+  --scrollbar-thumb: #10b981;
+  --scrollbar-thumb-hover: #059669;
+  --scrollbar-track: transparent;
 
   /* Elevation — Light Mode */
   --shadow-card: 0 10px 28px rgba(23, 23, 23, 0.08);
