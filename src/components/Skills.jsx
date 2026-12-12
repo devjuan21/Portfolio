@@ -1,18 +1,5 @@
-import { Cpu, Database, Layout, Wrench } from 'lucide-react';
 import { useScrollReveal } from '../hooks/useScrollReveal';
-
-function CategoryIcon({ name }) {
-  switch (name) {
-    case 'layout':
-      return <Layout size={19} aria-hidden="true" />;
-    case 'database':
-      return <Database size={19} aria-hidden="true" />;
-    case 'cpu':
-      return <Cpu size={19} aria-hidden="true" />;
-    default:
-      return <Wrench size={19} aria-hidden="true" />;
-  }
-}
+import { TechIcon } from './TechIcon';
 
 export function Skills({ skills }) {
   const { ref, isVisible } = useScrollReveal();
@@ -27,34 +14,28 @@ export function Skills({ skills }) {
           <p className="section-description">{skills.description}</p>
         </div>
 
-        <div className="skills-grid">
+        <div className="skills-directory">
           {skills.categories.map((category, index) => (
-            <article
+            <div
               key={category.id}
-              className="skill-card reveal-stagger"
+              className="skills-row reveal-stagger"
               style={{ '--stagger-index': index }}
             >
-              <div className="skill-card-head">
-                <div
-                  className="skill-icon-box skill-icon-anim"
-                  style={{ '--stagger-index': index }}
-                >
-                  <CategoryIcon name={category.icon} />
-                </div>
-                <div>
-                  <h3 className="skill-card-title">{category.title}</h3>
-                  <p className="skill-card-summary">{category.summary}</p>
-                </div>
-              </div>
+              <h3 className="skills-category-title">{category.title}</h3>
 
-              <ul className="skill-list" aria-label={`${category.title} skills`}>
-                {category.items.map((item) => (
-                  <li key={item} className="skill-item" translate="no">
-                    {item}
+              <ul className="skills-items-grid" aria-label={`${category.title} technologies`}>
+                {category.items.map((tech) => (
+                  <li key={tech.id} className="skills-tech-item">
+                    <span className="skills-tech-icon">
+                      <TechIcon id={tech.id} />
+                    </span>
+                    <span className="skills-tech-name" translate="no">
+                      {tech.name}
+                    </span>
                   </li>
                 ))}
               </ul>
-            </article>
+            </div>
           ))}
         </div>
       </div>

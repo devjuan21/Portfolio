@@ -19,13 +19,19 @@ export function Hero({ personal, socials, ready }) {
 
           <h1 id="hero-heading" className="hero-name" translate="no" aria-label={personal.name}>
             <span className="hero-name-line" aria-hidden="true">
-              {nameChars.map((char, index) => (
-                <span key={`${char}-${index}`} className="hero-char-mask">
-                  <span className="hero-char" style={{ '--char-index': index }}>
-                    {char === ' ' ? '\u00A0' : char}
+              {nameChars.map((char, index) => {
+                const isAccent = personal.name === 'Juan' && index >= 2;
+                return (
+                  <span key={`${char}-${index}`} className="hero-char-mask">
+                    <span
+                      className={isAccent ? 'hero-char hero-char--accent' : 'hero-char'}
+                      style={{ '--char-index': index }}
+                    >
+                      {char === ' ' ? '\u00A0' : char}
+                    </span>
                   </span>
-                </span>
-              ))}
+                );
+              })}
             </span>
           </h1>
 

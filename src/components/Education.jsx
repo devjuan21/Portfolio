@@ -6,49 +6,39 @@ export function Education({ education }) {
   return (
     <section id="education" className="section" aria-labelledby="education-heading">
       <div ref={ref} className={isVisible ? 'container is-visible' : 'container'}>
-        <div className="section-header reveal-heading">
+        <div className="section-header editorial-section-header reveal-heading">
           <h2 id="education-heading" className="section-title">
             {education.heading}
           </h2>
-          <p className="section-description">{education.description}</p>
         </div>
 
-        <div className="education-timeline">
-          <div className="education-rail" aria-hidden="true" />
-
-          <div className="education-list">
-            {education.entries.map((entry, index) => (
-              <div key={entry.id} className="education-node">
-                <span className="education-node-dot" aria-hidden="true" />
-                <article
-                  className="education-card reveal-stagger"
-                  style={{ '--stagger-index': index }}
-                >
-                  <div className="education-head">
-                    <div>
-                      <h3 className="education-degree">{entry.degree}</h3>
-                      <p className="education-institution">{entry.institution}</p>
-                    </div>
-                    <div className="education-meta">
-                      <span className="education-period">{entry.period}</span>
-                      <span>{entry.location}</span>
-                      {entry.standing ? <span>{entry.standing}</span> : null}
-                    </div>
-                  </div>
-
-                  <ul className="education-highlights" aria-label="Academic highlights">
-                    {entry.highlights.map((item, idx) => (
-                      <li key={idx} className="education-highlight-item">
-                        <span className="feature-bullet" aria-hidden="true" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
+        <ol className="editorial-timeline" aria-label="Educational history">
+          {education.entries.map((entry, index) => (
+            <li
+              key={entry.id}
+              className="editorial-entry reveal-stagger"
+              style={{ '--stagger-index': index }}
+            >
+              <div className="editorial-date-col">
+                <span className="editorial-marker" aria-hidden="true" />
+                <div className="editorial-date-stack">
+                  {entry.level ? (
+                    <span className="editorial-level">{entry.level}</span>
+                  ) : null}
+                  <span className="editorial-period">{entry.period}</span>
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
+
+              <div className="editorial-details-col">
+                <h3 className="editorial-institution">{entry.institution}</h3>
+                <p className="editorial-degree">{entry.degree}</p>
+                {entry.location ? (
+                  <p className="editorial-location">{entry.location}</p>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

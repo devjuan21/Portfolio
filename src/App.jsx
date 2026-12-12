@@ -10,15 +10,16 @@ import { About } from './components/About';
 import { Skills } from './components/Skills';
 import { Projects } from './components/Projects';
 import { Education } from './components/Education';
+import { Certifications } from './components/Certifications';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
 
-const SECTION_IDS = ['home', 'about', 'skills', 'projects', 'contact'];
+const SECTION_IDS = ['home', 'about', 'skills', 'projects', 'certifications', 'contact'];
 
 export default function App() {
   const { activeSection, selectSection } = useActiveSection(SECTION_IDS);
-  const { displayTheme, transition, toggleTheme } = useTheme();
+  const { theme, displayTheme, transition, toggleTheme } = useTheme();
   const [heroReady, setHeroReady] = useState(false);
 
   const handleLoaderComplete = useCallback(() => {
@@ -55,8 +56,9 @@ export default function App() {
         />
         <About about={PORTFOLIO_DATA.about} />
         <Skills skills={PORTFOLIO_DATA.skills} />
-        <Projects projects={PORTFOLIO_DATA.projects} />
+        <Projects projects={PORTFOLIO_DATA.projects} theme={theme} />
         <Education education={PORTFOLIO_DATA.education} />
+        <Certifications certifications={PORTFOLIO_DATA.certifications} />
         <Contact
           contact={PORTFOLIO_DATA.contact}
           personal={PORTFOLIO_DATA.personal}

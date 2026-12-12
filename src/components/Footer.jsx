@@ -1,8 +1,19 @@
-import { MapPin } from 'lucide-react';
 import { SocialIcon } from './SocialIcon';
+
+const INSTAGRAM_LINK = {
+  id: 'instagram',
+  label: 'Instagram',
+  href: 'https://www.instagram.com/jvee.prz/',
+};
 
 export function Footer({ personal, navigation, socials }) {
   const year = new Date().getFullYear();
+
+  const github = socials.find((item) => item.id === 'github');
+  const linkedin = socials.find((item) => item.id === 'linkedin');
+  const footerSocials = [github, linkedin, INSTAGRAM_LINK].filter(
+    (item) => item && Boolean(item.href)
+  );
 
   return (
     <footer className="site-footer">
@@ -15,10 +26,6 @@ export function Footer({ personal, navigation, socials }) {
           <p className="footer-copy">
             &copy; {year} {personal.name}. All rights reserved.
           </p>
-          <p className="footer-location">
-            <MapPin size={13} aria-hidden="true" />
-            <span>{personal.location}</span>
-          </p>
         </div>
 
         <nav className="footer-nav" aria-label="Footer navigation">
@@ -30,22 +37,19 @@ export function Footer({ personal, navigation, socials }) {
         </nav>
 
         <div className="footer-socials" aria-label="Social links">
-          {socials.map((social) => {
-            const isEmail = social.id === 'email';
-            return (
-              <a
-                key={social.id}
-                href={social.href}
-                className="btn btn--secondary btn--sm"
-                aria-label={isEmail ? `Email ${personal.email}` : `${social.label} profile`}
-                target={isEmail ? undefined : '_blank'}
-                rel={isEmail ? undefined : 'noopener noreferrer'}
-              >
-                <SocialIcon id={social.id} size={15} />
-                <span>{social.label}</span>
-              </a>
-            );
-          })}
+          {footerSocials.map((social) => (
+            <a
+              key={social.id}
+              href={social.href}
+              className="footer-social-link"
+              aria-label={`Open ${social.label} profile in a new tab`}
+              title={social.label}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <SocialIcon id={social.id} size={16} />
+            </a>
+          ))}
         </div>
       </div>
     </footer>

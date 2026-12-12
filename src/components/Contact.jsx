@@ -217,92 +217,85 @@ export function Contact({ contact, personal, socials }) {
   return (
     <section id="contact" className="section" aria-labelledby="contact-heading">
       <div ref={ref} className={isVisible ? 'container is-visible' : 'container'}>
-        <div className="section-header reveal-heading">
-          <h2 id="contact-heading" className="section-title">
-            {contact.heading}
-          </h2>
-          <p className="section-description">{contact.description}</p>
-        </div>
+        <div className="contact-editorial-grid">
+          <div className="contact-info-col reveal-heading">
+            <h2 id="contact-heading" className="section-title">
+              {contact.heading}
+            </h2>
+            <p className="section-description contact-lead-desc">{contact.description}</p>
 
-        <div className="contact-grid">
-          <div className="contact-channels" aria-label="Direct contact channels">
-            {socials.map((social, index) => {
-              const isEmail = social.id === 'email';
-              return (
-                <div
-                  key={social.id}
-                  className="contact-channel-card reveal-stagger"
-                  style={{ '--stagger-index': index }}
-                >
-                  <div className="contact-channel-main">
-                    <div className="contact-channel-icon">
-                      <SocialIcon id={social.id} size={18} />
+            <div className="contact-list" aria-label="Direct contact channels">
+              {socials.map((social) => {
+                const isEmail = social.id === 'email';
+                return (
+                  <div key={social.id} className="contact-list-row">
+                    <div className="contact-list-meta">
+                      <span className="contact-list-icon">
+                        <SocialIcon id={social.id} size={17} />
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <p className="contact-channel-label">{social.label}</p>
+                        <a
+                          href={social.href}
+                          target={isEmail ? undefined : '_blank'}
+                          rel={isEmail ? undefined : 'noopener noreferrer'}
+                          className="contact-channel-value editorial-inline-link"
+                        >
+                          {social.handle}
+                        </a>
+                      </div>
                     </div>
-                    <div style={{ minWidth: 0 }}>
-                      <p className="contact-channel-label">{social.label}</p>
+
+                    {isEmail ? (
+                      <button
+                        type="button"
+                        className="copy-btn"
+                        onClick={handleCopyEmail}
+                        aria-label={copiedEmail ? 'Email address copied' : 'Copy email address'}
+                      >
+                        {copiedEmail ? (
+                          <>
+                            <Check size={14} aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={14} aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    ) : (
                       <a
                         href={social.href}
-                        target={isEmail ? undefined : '_blank'}
-                        rel={isEmail ? undefined : 'noopener noreferrer'}
-                        className="contact-channel-value"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="copy-btn"
+                        aria-label={`Open ${social.label}`}
                       >
-                        {social.handle}
+                        <span>Open</span>
+                        <ArrowUpRight size={14} aria-hidden="true" />
                       </a>
-                    </div>
+                    )}
                   </div>
+                );
+              })}
 
-                  {isEmail ? (
-                    <button
-                      type="button"
-                      className="copy-btn"
-                      onClick={handleCopyEmail}
-                      aria-label={copiedEmail ? 'Email address copied' : 'Copy email address'}
-                    >
-                      {copiedEmail ? (
-                        <>
-                          <Check size={14} aria-hidden="true" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={14} aria-hidden="true" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  ) : (
-                    <a
-                      href={social.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="copy-btn"
-                      aria-label={`Open ${social.label}`}
-                    >
-                      <span>Open</span>
-                      <ArrowUpRight size={14} aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-              );
-            })}
-
-            <div
-              className="contact-channel-card reveal-stagger"
-              style={{ '--stagger-index': socials.length }}
-            >
-              <div className="contact-channel-main">
-                <div className="contact-channel-icon">
-                  <MapPin size={18} aria-hidden="true" />
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <p className="contact-channel-label">Location</p>
-                  <p className="contact-channel-value">{personal.location}</p>
+              <div className="contact-list-row">
+                <div className="contact-list-meta">
+                  <span className="contact-list-icon">
+                    <MapPin size={17} aria-hidden="true" />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <p className="contact-channel-label">Location</p>
+                    <p className="contact-channel-value">{personal.location}</p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="contact-form-card reveal-stagger" style={{ '--stagger-index': 1 }}>
+          <div className="contact-form-col reveal-stagger" style={{ '--stagger-index': 1 }}>
             <form className="contact-form" onSubmit={handleSubmit} noValidate>
               {/* Hidden honeypot field for spam protection */}
               <div className="hp-field" aria-hidden="true">

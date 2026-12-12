@@ -11,7 +11,7 @@ export const PORTFOLIO_DATA = {
     email: 'johnveeperezzz@gmail.com',
     resumeUrl: '/CV-JOHNVEEPEREZ.pdf',
     resumeFilename: 'CV-JOHNVEEPEREZ.pdf',
-    profileImage: '/github-profile.jpg',
+    profileImage: '/images/profile/github-profile.jpg',
     profileAlt: 'Portrait of Juan, BSIT student and aspiring web developer',
   },
 
@@ -20,6 +20,7 @@ export const PORTFOLIO_DATA = {
     { label: 'About', href: '#about' },
     { label: 'Skills', href: '#skills' },
     { label: 'Projects', href: '#projects' },
+    { label: 'Certifications', href: '#certifications' },
     { label: 'Contact', href: '#contact' },
   ],
 
@@ -40,120 +41,180 @@ export const PORTFOLIO_DATA = {
 
   about: {
     heading: 'About Me',
-    lead: 'Bridging web software and embedded systems with a focus on clarity, reliability, and practical impact.',
+    lead: 'I am a BSIT student and aspiring web developer interested in building practical, user-focused digital experiences.',
     paragraphs: [
-      "I'm a Bachelor of Science in Information Technology (BSIT) student with a strong interest in how software and hardware work together to solve real problems. Whether I'm structuring a responsive React interface, designing a MySQL schema, or wiring an ESP32 sensor module, I care about building systems that are clear, maintainable, and genuinely useful.",
-      'My current focus is strengthening my full-stack web development fundamentals—writing clean JavaScript and React on the frontend while pairing it with PHP and MySQL on the backend. Outside web work, I enjoy building Arduino and microcontroller prototypes that bring automation into physical spaces.',
-      'My goal as an aspiring developer is to join an engineering team where I can contribute to production web applications, keep learning modern software craft, and build tools that people can rely on.',
+      'My focus spans both frontend and backend web development—crafting clean, responsive interfaces with HTML, CSS, JavaScript, and React while working with PHP, Node.js, and relational database systems like MySQL.',
+      'Beyond web applications, I enjoy building Arduino hardware prototypes and exploring new technologies that connect software with everyday real-world problems.',
     ],
-    highlights: [
-      {
-        value: 'BSIT',
-        label: 'Degree Program',
-        detail: 'Information Technology',
-      },
-      {
-        value: '3',
-        label: 'Core Projects',
-        detail: 'Web, productivity & IoT',
-      },
-      {
-        value: '4',
-        label: 'Skill Domains',
-        detail: 'Frontend, backend, hardware & tools',
-      },
-      {
-        value: '100%',
-        label: 'Hands-On Focus',
-        detail: 'From code to circuit prototypes',
-      },
+    details: [
+      { label: 'Program', value: 'BSIT — Pamantasan ng Lungsod ng Muntinlupa' },
+      { label: 'Focus', value: 'Frontend, Backend & Database Systems' },
+      { label: 'Hardware', value: 'Arduino Prototypes' },
+      { label: 'Location', value: 'Las Piñas City, Philippines' },
     ],
   },
 
   skills: {
-    heading: 'Technical Skills',
+    heading: 'Skills',
     description:
-      'Core languages, frameworks, microcontrollers, and daily tools I use across academic and personal projects.',
+      'Technologies, languages, and tools I work with across web development and embedded electronics.',
     categories: [
       {
         id: 'frontend',
         title: 'Frontend',
-        icon: 'layout',
-        summary: 'Responsive interfaces, semantic markup, and component-driven UI.',
-        items: ['HTML', 'CSS', 'JavaScript', 'React'],
+        items: [
+          { id: 'html5', name: 'HTML5' },
+          { id: 'css3', name: 'CSS3' },
+          { id: 'javascript', name: 'JavaScript' },
+          { id: 'react', name: 'React' },
+        ],
       },
       {
         id: 'backend',
-        title: 'Backend',
-        icon: 'database',
-        summary: 'Server-side logic, relational data modeling, and structured queries.',
-        items: ['PHP', 'MySQL'],
+        title: 'Backend and Database',
+        items: [
+          { id: 'php', name: 'PHP' },
+          { id: 'mysql', name: 'MySQL' },
+          { id: 'nodejs', name: 'Node.js' },
+          { id: 'supabase', name: 'Supabase' },
+          { id: 'firebase', name: 'Firebase' },
+        ],
       },
       {
-        id: 'hardware',
-        title: 'Programming & Hardware',
-        icon: 'cpu',
-        summary: 'Embedded programming, sensor integration, and automation systems.',
-        items: ['C/C++', 'Arduino', 'ESP32'],
+        id: 'electronics',
+        title: 'Hardware & Prototyping',
+        items: [{ id: 'arduino', name: 'Arduino' }],
       },
       {
         id: 'tools',
         title: 'Tools',
-        icon: 'wrench',
-        summary: 'Version control, collaborative workflows, and modern editors.',
-        items: ['Git', 'GitHub', 'VS Code', 'Cursor'],
+        items: [
+          { id: 'git', name: 'Git' },
+          { id: 'github', name: 'GitHub' },
+          { id: 'vscode', name: 'VS Code' },
+          { id: 'figma', name: 'Figma' },
+        ],
       },
     ],
   },
 
   projects: {
-    heading: 'Featured Projects',
+    heading: 'Selected Work',
     description:
-      'Deployed web applications with source repositories on GitHub.',
+      'Deployed applications and upcoming builds. Scroll horizontally or use the controls to browse.',
     items: [
       {
         id: 'duetbooth',
+        number: '01',
         title: 'DuetBooth',
         tagline: 'A Little Photo Booth, Made for Two.',
-        category: 'Web Application',
         summary:
           'Take pictures separately from different devices and automatically combine them into one shared photo strip—synchronized in real time, ready to download and keep.',
+        images: {
+          dark: '/images/projects/duetbooth-dark.png',
+          light: '/images/projects/duetbooth-light.png',
+        },
         liveUrl: 'https://duet-booth-one.vercel.app/',
         repoUrl: 'https://github.com/devjuan21/DuetBooth',
       },
       {
         id: 'geosafe',
+        number: '02',
         title: 'GeoSafe',
-        category: 'Web Application',
+        tagline: 'Capstone Project',
         summary:
           'A Geolocation-Based Disaster Reporting and Emergency Assistance Application with Real-Time Alerts and Safety Communication Features for Barangay Bayanan.',
+        images: {
+          dark: '/images/projects/geosafe-dark.png',
+          light: '/images/projects/geosafe-light.png',
+        },
         liveUrl: 'https://geosafe-07gz.onrender.com',
         repoUrl: 'https://github.com/devjuan21/geo-ong',
+      },
+      {
+        id: 'upcoming-01',
+        number: '03',
+        title: 'Upcoming Project 01',
+        status: 'Coming Soon',
+        isPlaceholder: true,
+      },
+      {
+        id: 'upcoming-02',
+        number: '04',
+        title: 'Upcoming Project 02',
+        status: 'Coming Soon',
+        isPlaceholder: true,
+      },
+      {
+        id: 'upcoming-03',
+        number: '05',
+        title: 'Upcoming Project 03',
+        status: 'Coming Soon',
+        isPlaceholder: true,
+      },
+      {
+        id: 'upcoming-04',
+        number: '06',
+        title: 'Upcoming Project 04',
+        status: 'Coming Soon',
+        isPlaceholder: true,
       },
     ],
   },
 
   education: {
     heading: 'Education',
-    description: 'Academic foundation in information technology and software development.',
     entries: [
       {
-        id: 'bsit',
-        degree: 'Bachelor of Science in Information Technology (BSIT)',
-        institution: 'Pamantasan ng Lungsod ng Muntinlupa',
+        id: 'college',
+        level: 'College',
         period: '2023 – Present',
+        institution: 'Pamantasan ng Lungsod ng Muntinlupa',
+        degree: 'Bachelor of Science in Information Technology (BSIT)',
         location: 'Muntinlupa City, Philippines',
-        highlights: [
-          'Coursework in web development, database management systems, data structures, and systems integration.',
-          'Hands-on academic projects spanning full-stack web apps and microcontroller-based prototypes.',
-        ],
+      },
+      {
+        id: 'shs',
+        level: 'Senior High School',
+        period: '2021 – 2023',
+        institution: 'South East Asia Institute of Trade and Technology',
+        degree: 'Information and Communications Technology (ICT)',
+        location: 'Las Piñas City, Philippines',
+      },
+    ],
+  },
+
+  certifications: {
+    heading: 'Certifications',
+    description:
+      'Courses, certifications, and achievements that support my professional growth.',
+    items: [
+      {
+        id: 'freecodecamp-rwd',
+        title: 'Responsive Web Design',
+        issuer: 'freeCodeCamp',
+        date: 'October 27, 2025',
+        image: '/images/certifications/e-cert1.png',
+        pdfUrl: '/certificates/E-CERT1.pdf',
+        credentialUrl:
+          'https://freecodecamp.org/certification/fccb7751429-169c-4153-9615-0a6c823afaae/responsive-web-design',
+      },
+      {
+        id: 'freecodecamp-jsads',
+        title: 'JavaScript Algorithms and Data Structures',
+        issuer: 'freeCodeCamp',
+        date: 'November 6, 2025',
+        image: '/images/certifications/e-cert2.png',
+        pdfUrl: '/certificates/E-CERT2.pdf',
+        credentialUrl:
+          'https://freecodecamp.org/certification/fccb7751429-169c-4153-9615-0a6c823afaae/javascript-algorithms-and-data-structures-v8',
       },
     ],
   },
 
   contact: {
-    heading: 'Get in Touch',
+    heading: "Let's Work Together",
     description:
-      'Interested in collaborating on a project, discussing an internship, or talking about web development and hardware builds? Reach out directly or send a message below.',
+      'Have a project in mind, an internship opportunity, or just want to connect? Send a message or reach out directly.',
   },
 };

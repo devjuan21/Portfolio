@@ -8,11 +8,11 @@ export function About({ about }) {
       <div ref={ref} className={isVisible ? 'container is-visible' : 'container'}>
         <div className="section-header reveal-heading">
           <h2 id="about-heading" className="section-title">
-            {about.heading}
+            About <span className="heading-accent">Me</span>
           </h2>
         </div>
 
-        <div className="about-grid">
+        <div className="about-editorial-grid">
           <div className="about-copy">
             <p className="about-lead reveal-stagger" style={{ '--stagger-index': 0 }}>
               {about.lead}
@@ -28,19 +28,18 @@ export function About({ about }) {
             ))}
           </div>
 
-          <div className="highlights-grid" aria-label="Key highlights">
-            {about.highlights.map((item, index) => (
+          <dl className="about-details" aria-label="Profile summary">
+            {about.details.map((item, index) => (
               <div
                 key={item.label}
-                className="highlight-card reveal-stagger"
+                className="about-detail-row reveal-stagger"
                 style={{ '--stagger-index': index + 1 }}
               >
-                <span className="highlight-value">{item.value}</span>
-                <span className="highlight-label">{item.label}</span>
-                <span className="highlight-detail">{item.detail}</span>
+                <dt className="about-detail-label">{item.label}</dt>
+                <dd className="about-detail-value">{item.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </div>
     </section>
