@@ -785,10 +785,10 @@ html.theme-cinematic-settle .mobile-drawer {
 /* Tier 2: Cards, portrait frame, previews, form containers */
 html.theme-cinematic-settle .portrait-frame,
 html.theme-cinematic-settle .portrait-media,
-html.theme-cinematic-settle .cert-card,
+html.theme-cinematic-settle .cert-folder-front,
+html.theme-cinematic-settle .cert-folder-sheet,
 html.theme-cinematic-settle .work-preview,
-html.theme-cinematic-settle .work-placeholder,
-html.theme-cinematic-settle .cert-modal-dialog {
+html.theme-cinematic-settle .work-placeholder {
   transition:
     background-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 35ms,
     border-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 35ms,

@@ -4,6 +4,7 @@ import { ArrowUpRight, Check, Copy, Loader2, MapPin, Send } from 'lucide-react';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { SocialIcon } from './SocialIcon';
 import { Toast } from './Toast';
+import { SplitHeading } from './reactbits/SplitHeading';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PLACEHOLDER_VALUES = new Set([
@@ -218,11 +219,11 @@ export function Contact({ contact, personal, socials }) {
     <section id="contact" className="section" aria-labelledby="contact-heading">
       <div ref={ref} className={isVisible ? 'container is-visible' : 'container'}>
         <div className="contact-editorial-grid">
-          <div className="contact-info-col reveal-heading">
-            <h2 id="contact-heading" className="section-title">
-              {contact.heading}
-            </h2>
-            <p className="section-description contact-lead-desc">{contact.description}</p>
+          <div className="contact-info-col">
+            <SplitHeading id="contact-heading" text={contact.heading} />
+            <p className="section-description contact-lead-desc reveal-stagger" style={{ '--stagger-index': 0 }}>
+              {contact.description}
+            </p>
 
             <div className="contact-list" aria-label="Direct contact channels">
               {socials.map((social) => {

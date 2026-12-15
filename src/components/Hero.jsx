@@ -1,5 +1,6 @@
 import { ArrowDownRight, Mail } from 'lucide-react';
 import { SocialIcon } from './SocialIcon';
+import { Magnet } from './reactbits/Magnet';
 
 export function Hero({ personal, socials, ready }) {
   const initial = personal.name.trim().charAt(0).toUpperCase() || 'J';
@@ -44,10 +45,12 @@ export function Hero({ personal, socials, ready }) {
           </p>
 
           <div className="hero-actions hero-stagger" style={{ '--hero-step': 4 }}>
-            <a href="#projects" className="btn btn--primary">
-              <span>View My Projects</span>
-              <ArrowDownRight size={16} className="icon-shift-down" aria-hidden="true" />
-            </a>
+            <Magnet padding={24} strength={5}>
+              <a href="#projects" className="btn btn--primary">
+                <span>View My Projects</span>
+                <ArrowDownRight size={16} className="icon-shift-down" aria-hidden="true" />
+              </a>
+            </Magnet>
             <a href="#contact" className="btn btn--secondary">
               <Mail size={16} aria-hidden="true" />
               <span>Contact Me</span>

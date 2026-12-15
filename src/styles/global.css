@@ -160,20 +160,24 @@ ol {
 }
 
 .section {
-  padding-block: var(--space-20);
-  scroll-margin-top: calc(var(--nav-height) + var(--space-4));
+  min-height: calc(100svh - var(--nav-height));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: clamp(var(--space-12), 6.5vh, var(--space-20));
+  scroll-margin-top: var(--nav-height);
   border-top: 1px solid var(--border-subtle);
 }
 
 .section--hero {
+  min-height: calc(100svh - var(--nav-height));
   border-top: none;
-  padding-top: calc(var(--space-16) + var(--space-4));
-  padding-bottom: var(--space-20);
+  padding-block: clamp(var(--space-10), 6vh, var(--space-16));
 }
 
 .section-header {
   max-width: 64ch;
-  margin-bottom: var(--space-12);
+  margin-bottom: clamp(var(--space-8), 4.5vh, var(--space-10));
 }
 
 .section-title {
@@ -292,12 +296,17 @@ ol {
   }
 
   .section {
+    min-height: auto;
+    display: block;
     padding-block: var(--space-16);
   }
 
   .section--hero {
-    padding-top: var(--space-12);
-    padding-bottom: var(--space-16);
+    min-height: calc(100svh - var(--nav-height));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: var(--space-10);
   }
 
   .section-header {

@@ -1,15 +1,14 @@
 import { useScrollReveal } from '../hooks/useScrollReveal';
+import { SplitHeading } from './reactbits/SplitHeading';
 
 export function About({ about }) {
-  const { ref, isVisible } = useScrollReveal();
+  const { ref } = useScrollReveal();
 
   return (
     <section id="about" className="section" aria-labelledby="about-heading">
-      <div ref={ref} className={isVisible ? 'container is-visible' : 'container'}>
-        <div className="section-header reveal-heading">
-          <h2 id="about-heading" className="section-title">
-            About <span className="heading-accent">Me</span>
-          </h2>
+      <div ref={ref} className="container">
+        <div className="section-header">
+          <SplitHeading id="about-heading" text="About Me" accentWord="Me" />
         </div>
 
         <div className="about-editorial-grid">
