@@ -1,30 +1,35 @@
 export const PORTFOLIO_DATA = {
   personal: {
-    name: 'Juan',
-    brandMark: 'Juan.',
-    greeting: "Hello, I'm",
+    name: 'John Vee Perez',
+    firstName: 'John Vee',
+    lastName: 'Perez',
+    brandMark: 'JUAN.',
+    handle: 'jveeprz',
     role: 'BSIT Student / Aspiring Web Developer',
-    intro:
-      'I build dependable web applications and practical hardware prototypes. Currently pursuing my BSIT degree, I focus on clean frontend architecture, relational databases, and real-world software that solves everyday problems.',
     location: 'Las Piñas City, Philippines',
-    availability: 'Open to internships & web dev projects',
     email: 'johnveeperezzz@gmail.com',
     resumeUrl: '/CV-JOHNVEEPEREZ.pdf',
     resumeFilename: 'CV-JOHNVEEPEREZ.pdf',
     profileImage: '/images/profile/github-profile.jpg',
-    profileAlt: 'Portrait of Juan, BSIT student and aspiring web developer',
+    profileAlt: 'Monochrome portrait of John Vee Perez, BSIT student and aspiring web developer',
   },
 
   navigation: [
-    { label: 'Home', href: '#home' },
     { label: 'About', href: '#about' },
     { label: 'Skills', href: '#skills' },
     { label: 'Projects', href: '#projects' },
+    { label: 'Services', href: '#services' },
     { label: 'Certifications', href: '#certifications' },
     { label: 'Contact', href: '#contact' },
   ],
 
   socials: [
+    {
+      id: 'email',
+      label: 'Email',
+      handle: 'johnveeperezzz@gmail.com',
+      href: 'mailto:johnveeperezzz@gmail.com',
+    },
     {
       id: 'github',
       label: 'GitHub',
@@ -32,84 +37,73 @@ export const PORTFOLIO_DATA = {
       href: 'https://github.com/devjuan21/',
     },
     {
-      id: 'email',
-      label: 'Email',
-      handle: 'johnveeperezzz@gmail.com',
-      href: 'mailto:johnveeperezzz@gmail.com',
+      id: 'instagram',
+      label: 'Instagram',
+      handle: '@jvee.prz',
+      href: 'https://www.instagram.com/jvee.prz/',
     },
   ],
 
   about: {
-    heading: 'About Me',
-    lead: 'I am a BSIT student and aspiring web developer interested in building practical, user-focused digital experiences.',
+    eyebrow: '01 / About',
+    watermark: 'ABOUT',
+    lead: 'BSIT student and aspiring web developer focused on clean interfaces, dependable backend logic, and practical software built for real use.',
     paragraphs: [
-      'My focus spans both frontend and backend web development—crafting clean, responsive interfaces with HTML, CSS, JavaScript, and React while working with PHP, Node.js, and relational database systems like MySQL.',
-      'Beyond web applications, I enjoy building Arduino hardware prototypes and exploring new technologies that connect software with everyday real-world problems.',
+      'Currently pursuing a Bachelor of Science in Information Technology at Pamantasan ng Lungsod ng Muntinlupa, I work across frontend interfaces and relational database systems—pairing structured engineering with restrained, deliberate visual design.',
+      'Outside the browser, I experiment with C/C++, Arduino, and ESP32 prototypes that connect code with physical hardware.',
     ],
     details: [
       { label: 'Program', value: 'BSIT — Pamantasan ng Lungsod ng Muntinlupa' },
       { label: 'Focus', value: 'Frontend, Backend & Database Systems' },
-      { label: 'Hardware', value: 'Arduino Prototypes' },
-      { label: 'Location', value: 'Las Piñas City, Philippines' },
+      { label: 'Electronics', value: 'C/C++, Arduino & ESP32 Prototypes' },
+      { label: 'Based In', value: 'Las Piñas City, Philippines' },
     ],
   },
 
   skills: {
-    heading: 'Skills',
-    description:
-      'Technologies, languages, and tools I work with across web development and embedded electronics.',
+    eyebrow: '02 / Index',
+    heading: 'Capabilities & Stack',
     categories: [
       {
         id: 'frontend',
+        number: '01',
         title: 'Frontend',
-        items: [
-          { id: 'html5', name: 'HTML5' },
-          { id: 'css3', name: 'CSS3' },
-          { id: 'javascript', name: 'JavaScript' },
-          { id: 'react', name: 'React' },
-        ],
+        items: ['HTML', 'CSS', 'JavaScript', 'React'],
       },
       {
         id: 'backend',
-        title: 'Backend and Database',
-        items: [
-          { id: 'php', name: 'PHP' },
-          { id: 'mysql', name: 'MySQL' },
-          { id: 'nodejs', name: 'Node.js' },
-          { id: 'supabase', name: 'Supabase' },
-          { id: 'firebase', name: 'Firebase' },
-        ],
+        number: '02',
+        title: 'Backend',
+        items: ['PHP', 'MySQL'],
       },
       {
         id: 'electronics',
-        title: 'Hardware & Prototyping',
-        items: [{ id: 'arduino', name: 'Arduino' }],
+        number: '03',
+        title: 'Programming & Electronics',
+        items: ['C/C++', 'Arduino', 'ESP32'],
       },
       {
         id: 'tools',
+        number: '04',
         title: 'Tools',
-        items: [
-          { id: 'git', name: 'Git' },
-          { id: 'github', name: 'GitHub' },
-          { id: 'vscode', name: 'VS Code' },
-          { id: 'figma', name: 'Figma' },
-        ],
+        items: ['Git', 'GitHub', 'VS Code', 'Cursor'],
       },
     ],
   },
 
   projects: {
+    eyebrow: '03 / Selected Work',
     heading: 'Selected Work',
-    description:
-      'Deployed applications and upcoming builds. Scroll horizontally or use the controls to browse.',
     items: [
       {
         id: 'duetbooth',
         number: '01',
+        category: 'Web Application',
         title: 'DuetBooth',
         tagline: 'A Little Photo Booth, Made for Two.',
         summary:
-          'Take pictures separately from different devices and automatically combine them into one shared photo strip—synchronized in real time, ready to download and keep.',
+          'A collaborative photo booth where two people take pictures separately from different devices and automatically combine them into one shared photo strip, synchronized in real time and ready to download.',
+        image: '/images/projects/duetbooth-dark.png',
         images: {
           dark: '/images/projects/duetbooth-dark.png',
           light: '/images/projects/duetbooth-light.png',
@@ -120,10 +114,12 @@ export const PORTFOLIO_DATA = {
       {
         id: 'geosafe',
         number: '02',
+        category: 'Capstone Project',
         title: 'GeoSafe',
-        tagline: 'Capstone Project',
+        tagline: 'Emergency Assistance & Real-Time Alerts — Brgy. Bayanan',
         summary:
           'A Geolocation-Based Disaster Reporting and Emergency Assistance Application with Real-Time Alerts and Safety Communication Features for Barangay Bayanan.',
+        image: '/images/projects/geosafe-dark.png',
         images: {
           dark: '/images/projects/geosafe-dark.png',
           light: '/images/projects/geosafe-light.png',
@@ -131,38 +127,11 @@ export const PORTFOLIO_DATA = {
         liveUrl: 'https://geosafe-07gz.onrender.com',
         repoUrl: 'https://github.com/devjuan21/geo-ong',
       },
-      {
-        id: 'upcoming-01',
-        number: '03',
-        title: 'Upcoming Project 01',
-        status: 'Coming Soon',
-        isPlaceholder: true,
-      },
-      {
-        id: 'upcoming-02',
-        number: '04',
-        title: 'Upcoming Project 02',
-        status: 'Coming Soon',
-        isPlaceholder: true,
-      },
-      {
-        id: 'upcoming-03',
-        number: '05',
-        title: 'Upcoming Project 03',
-        status: 'Coming Soon',
-        isPlaceholder: true,
-      },
-      {
-        id: 'upcoming-04',
-        number: '06',
-        title: 'Upcoming Project 04',
-        status: 'Coming Soon',
-        isPlaceholder: true,
-      },
     ],
   },
 
   education: {
+    eyebrow: '04 / Academic',
     heading: 'Education',
     entries: [
       {
@@ -170,7 +139,7 @@ export const PORTFOLIO_DATA = {
         level: 'College',
         period: '2023 – Present',
         institution: 'Pamantasan ng Lungsod ng Muntinlupa',
-        degree: 'Bachelor of Science in Information Technology (BSIT)',
+        degree: 'Bachelor of Science in Information Technology',
         location: 'Muntinlupa City, Philippines',
       },
       {
@@ -185,12 +154,13 @@ export const PORTFOLIO_DATA = {
   },
 
   certifications: {
+    eyebrow: '05 / Credentials',
     heading: 'Certifications',
-    description:
-      'Courses, certifications, and achievements that support my professional growth.',
+    description: 'Verified coursework from freeCodeCamp.',
     items: [
       {
         id: 'freecodecamp-rwd',
+        number: '01',
         title: 'Responsive Web Design',
         issuer: 'freeCodeCamp',
         date: 'October 27, 2025',
@@ -201,6 +171,7 @@ export const PORTFOLIO_DATA = {
       },
       {
         id: 'freecodecamp-jsads',
+        number: '02',
         title: 'JavaScript Algorithms and Data Structures',
         issuer: 'freeCodeCamp',
         date: 'November 6, 2025',
@@ -212,9 +183,49 @@ export const PORTFOLIO_DATA = {
     ],
   },
 
+  services: {
+    eyebrow: '06 / Practice',
+    heading: 'Services',
+    items: [
+      {
+        id: 'frontend-dev',
+        number: '01',
+        title: 'Frontend Development',
+        summary:
+          'Building structured, interactive user interfaces using semantic HTML, modern CSS, JavaScript, and React.',
+        details: ['Component Architecture', 'State & Event Handling', 'Clean Codebase'],
+      },
+      {
+        id: 'responsive-web',
+        number: '02',
+        title: 'Responsive Website Development',
+        summary:
+          'Adapting layouts, typography, and interactions cleanly across desktop, laptop, tablet, and mobile viewports.',
+        details: ['Mobile-First Grids', 'Fluid Typography', 'Cross-Browser Layouts'],
+      },
+      {
+        id: 'ui-implementation',
+        number: '03',
+        title: 'UI Implementation',
+        summary:
+          'Translating design layouts and references into accurate, accessible, and smoothly animated interfaces.',
+        details: ['Typography Systems', 'Motion & Micro-Interactions', 'Accessibility'],
+      },
+      {
+        id: 'web-app-dev',
+        number: '04',
+        title: 'Web Application Development',
+        summary:
+          'Developing full-featured student and project web apps backed by PHP, MySQL, and real-time browser APIs.',
+        details: ['Form & Data Flows', 'Relational Databases', 'Deployment & Iteration'],
+      },
+    ],
+  },
+
   contact: {
-    heading: "Let's Work Together",
+    eyebrow: '07 / Contact',
+    heading: "LET'S TALK",
     description:
-      'Have a project in mind, an internship opportunity, or just want to connect? Send a message or reach out directly.',
+      'Open to internships, collaborations, and practical web development projects.',
   },
 };

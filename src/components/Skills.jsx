@@ -1,41 +1,56 @@
-import { useScrollReveal } from '../hooks/useScrollReveal';
-import { TechIcon } from './TechIcon';
+import { Fragment } from 'react';
+import { motion } from 'framer-motion';
+
+const EASE = [0.22, 1, 0.36, 1];
 
 export function Skills({ skills }) {
-  const { ref, isVisible } = useScrollReveal();
-
   return (
-    <section id="skills" className="section" aria-labelledby="skills-heading">
-      <div ref={ref} className={isVisible ? 'container is-visible' : 'container'}>
-        <div className="section-header reveal-heading">
-          <h2 id="skills-heading" className="section-title">
-            {skills.heading}
-          </h2>
-          <p className="section-description">{skills.description}</p>
+    <section id="skills" className="echo-skills" aria-labelledby="skills-heading">
+      <div className="echo-container">
+        <div className="echo-section-head">
+          <div>
+            <p className="echo-eyebrow">{skills.eyebrow}</p>
+            <motion.h2
+              id="skills-heading"
+              className="echo-section-title"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.75, ease: EASE }}
+            >
+              {skills.heading}
+            </motion.h2>
+          </div>
         </div>
 
-        <div className="skills-directory">
+        <div className="echo-skills-list">
           {skills.categories.map((category, index) => (
-            <div
+            <motion.div
               key={category.id}
-              className="skills-row reveal-stagger"
-              style={{ '--stagger-index': index }}
+              className="echo-skill-row"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.65, delay: 0.06 * index, ease: EASE }}
             >
-              <h3 className="skills-category-title">{category.title}</h3>
+              <div className="echo-skill-meta">
+                <span className="echo-skill-num">{category.number}</span>
+                <span className="echo-skill-cat">{category.title}</span>
+              </div>
 
-              <ul className="skills-items-grid" aria-label={`${category.title} technologies`}>
-                {category.items.map((tech) => (
-                  <li key={tech.id} className="skills-tech-item">
-                    <span className="skills-tech-icon">
-                      <TechIcon id={tech.id} />
-                    </span>
-                    <span className="skills-tech-name" translate="no">
-                      {tech.name}
-                    </span>
-                  </li>
+              <div className="echo-skill-words">
+                {category.items.map((item, itemIdx) => (
+                  <Fragment key={item}>
+                    <span className="echo-skill-word">{item}</span>
+                    {itemIdx < category.items.length - 1 ? (
+                      <span className="echo-skill-sep" aria-hidden="true">
+                        /
+                      </span>
+                    ) : null}
+                  </Fragment>
                 ))}
-              </ul>
-            </div>
+              </div>
+            </motion.div>
           ))}
         </div>
       </div>

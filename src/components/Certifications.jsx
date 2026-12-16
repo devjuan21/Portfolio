@@ -1,63 +1,98 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Award, ExternalLink, FileText, X } from 'lucide-react';
-import { useScrollReveal } from '../hooks/useScrollReveal';
-import { CertificateFolder } from './CertificateFolder';
-import { CERT_EASE_ENTER, CERT_EASE_EXIT, CERT_TIMINGS } from './certMotion';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
+import { ArrowLeft, ArrowRight, ArrowUpRight, FileText, X } from 'lucide-react';
 
-function getBreakpoint() {
-  if (typeof window === 'undefined') return 'desktop';
-  if (window.matchMedia('(max-width: 640px)').matches) return 'mobile';
-  if (window.matchMedia('(max-width: 960px)').matches) return 'tablet';
-  return 'desktop';
-}
+const EASE_ENTER = [0.22, 1, 0.36, 1];
+const EASE_EXIT = [0.4, 0, 0.2, 1];
+const FLIGHT_OPEN_S = 0.68;
+const FLIGHT_CLOSE_S = 0.62;
 
-const navVariants = {
-  enter: (dir) => ({
-    opacity: 0,
-    x: dir > 0 ? 24 : -24,
-  }),
+const slideVariants = {
+  enter: (dir) => ({ opacity: 0, x: dir > 0 ? 22 : -22 }),
   center: {
     opacity: 1,
     x: 0,
-    transition: {
-      duration: CERT_TIMINGS.navSlide,
-      ease: CERT_EASE_ENTER,
-    },
+    transition: { duration: 0.34, ease: EASE_ENTER },
   },
   exit: (dir) => ({
     opacity: 0,
-    x: dir > 0 ? -24 : 24,
-    transition: {
-      duration: CERT_TIMINGS.navSlide,
-      ease: CERT_EASE_EXIT,
-    },
+    x: dir > 0 ? -22 : 22,
+    transition: { duration: 0.28, ease: EASE_EXIT },
   }),
 };
 
+function measurePose(el) {
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const transform = window.getComputedStyle(el).transform;
+
+  let angle = 0;
+  let scale = 1;
+  if (transform && transform !== 'none') {
+    const m = new DOMMatrixReadOnly(transform);
+    angle = Math.atan2(m.b, m.a) * (180 / Math.PI);
+    scale = Math.hypot(m.a, m.b) || 1;
+  }
+
+  return {
+    cx,
+    cy,
+    width: (el.offsetWidth || rect.width) * scale,
+    height: (el.offsetHeight || rect.height) * scale,
+    angle,
+  };
+}
+
 export function Certifications({ certifications }) {
-  const { ref } = useScrollReveal();
-  // Single explicit 7-state machine:
-  // 'closed' | 'opening' | 'open' | 'preview-opening' | 'preview-open' | 'preview-closing' | 'closing'
+  const sectionRef = useRef(null);
+  // Strict preview lifecycle: 'closed' | 'opening' | 'open' | 'closing'
   const [phase, setPhase] = useState('closed');
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [direction, setDirection] = useState(1);
-  const [breakpoint, setBreakpoint] = useState(getBreakpoint);
+  const [flight, setFlight] = useState(null);
 
-  const phaseTimerRef = useRef(null);
-  const sheetRefs = useRef({});
+  const docRefs = useRef({});
+  const mediaRef = useRef(null);
   const closeBtnRef = useRef(null);
+  const pendingOpenRef = useRef(null);
 
   const items = certifications.items || [];
+  const primaryCert = items[0];
+  const secondaryCert = items[1];
   const selectedCert = selectedIndex !== null ? items[selectedIndex] : null;
   const hasPrev = selectedIndex !== null && selectedIndex > 0;
   const hasNext = selectedIndex !== null && selectedIndex < items.length - 1;
-  const isPreviewOpen =
-    phase === 'preview-opening' || phase === 'preview-open';
-  // Hand layoutId straight back to the folder on the exact frame preview starts closing
-  const activeCertId = selectedCert && isPreviewOpen ? selectedCert.id : null;
 
-  // Preload certificate images so Previous/Next never flashes
+  const isModalMounted = selectedCert !== null && phase !== 'closed';
+  const isBackdropVisible = phase === 'opening' || phase === 'open';
+  const showModalImage = phase === 'open';
+  const liftedCertId = isModalMounted ? selectedCert.id : null;
+
+  // Scroll-linked subtle depth & perspective choreography for the floating physical documents
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothScroll = useSpring(scrollYProgress, {
+    stiffness: 100,
+    damping: 26,
+    mass: 0.35,
+  });
+
+  const primaryY = useTransform(smoothScroll, [0, 0.5, 1], ['7%', '0%', '-5%']);
+  const primaryRotate = useTransform(smoothScroll, [0, 0.5, 1], [-4.2, -1.8, -0.4]);
+
+  const secondaryY = useTransform(smoothScroll, [0, 0.5, 1], ['15%', '0%', '-9%']);
+  const secondaryRotate = useTransform(smoothScroll, [0, 0.5, 1], [5.2, 2.4, 0.8]);
+
+  // Preload certificate images so FLIP flight & Previous/Next never flash
   useEffect(() => {
     items.forEach((cert) => {
       if (cert.image) {
@@ -67,103 +102,158 @@ export function Certifications({ certifications }) {
     });
   }, [items]);
 
-  // Keep breakpoint synchronized with responsive CSS
-  useEffect(() => {
-    const mobileQuery = window.matchMedia('(max-width: 640px)');
-    const tabletQuery = window.matchMedia('(max-width: 960px)');
-    const handleChange = () => setBreakpoint(getBreakpoint());
-
-    mobileQuery.addEventListener('change', handleChange);
-    tabletQuery.addEventListener('change', handleChange);
-    return () => {
-      mobileQuery.removeEventListener('change', handleChange);
-      tabletQuery.removeEventListener('change', handleChange);
-    };
+  const registerDocRef = useCallback((id, el) => {
+    if (el) docRefs.current[id] = el;
+    else delete docRefs.current[id];
   }, []);
 
-  const clearPhaseTimer = useCallback(() => {
-    if (phaseTimerRef.current) {
-      window.clearTimeout(phaseTimerRef.current);
-      phaseTimerRef.current = null;
-    }
-  }, []);
+  // Launch single opacity-1 flying image from actual tilted document into centered modal
+  useLayoutEffect(() => {
+    if (phase !== 'opening' || !pendingOpenRef.current) return;
 
-  useEffect(() => () => clearPhaseTimer(), [clearPhaseTimer]);
+    const { cert, fromPose } = pendingOpenRef.current;
+    pendingOpenRef.current = null;
 
-  const registerSheetRef = useCallback((certId, el) => {
-    if (el) {
-      sheetRefs.current[certId] = el;
-    } else {
-      delete sheetRefs.current[certId];
-    }
-  }, []);
-
-  // Safe, velocity-preserving folder toggle (reverses cleanly if clicked mid-transition)
-  const handleToggleFolder = useCallback(() => {
-    if (
-      phase === 'preview-opening' ||
-      phase === 'preview-open' ||
-      phase === 'preview-closing'
-    ) {
+    const mediaEl = mediaRef.current;
+    if (!mediaEl || !cert.image) {
+      setPhase('open');
+      closeBtnRef.current?.focus?.();
       return;
     }
 
-    clearPhaseTimer();
-    const shouldOpen = phase === 'closed' || phase === 'closing';
-    const nextPhase = shouldOpen ? 'opening' : 'closing';
-    const settledPhase = shouldOpen ? 'open' : 'closed';
-    const durationMs =
-      (shouldOpen
-        ? CERT_TIMINGS.folderOpen + CERT_TIMINGS.staggerStep * Math.max(items.length - 1, 0)
-        : CERT_TIMINGS.folderClose + CERT_TIMINGS.staggerStep * Math.max(items.length - 1, 0)) *
-      1000;
+    const toRect = mediaEl.getBoundingClientRect();
+    const toPose = {
+      cx: toRect.left + toRect.width / 2,
+      cy: toRect.top + toRect.height / 2,
+      width: toRect.width,
+      height: toRect.height,
+    };
 
-    setPhase(nextPhase);
-    phaseTimerRef.current = window.setTimeout(() => {
-      setPhase(settledPhase);
-      phaseTimerRef.current = null;
-    }, durationMs);
-  }, [clearPhaseTimer, items.length, phase]);
+    setFlight({
+      mode: 'open',
+      src: cert.image,
+      left: toPose.cx - toPose.width / 2,
+      top: toPose.cy - toPose.height / 2,
+      width: toPose.width,
+      height: toPose.height,
+      initial: {
+        x: fromPose.cx - toPose.cx,
+        y: fromPose.cy - toPose.cy,
+        scaleX: fromPose.width / Math.max(toPose.width, 1),
+        scaleY: fromPose.height / Math.max(toPose.height, 1),
+        rotate: fromPose.angle,
+      },
+      animate: {
+        x: 0,
+        y: 0,
+        scaleX: 1,
+        scaleY: 1,
+        rotate: 0,
+      },
+    });
+  }, [phase]);
 
-  const handleSelectCert = useCallback(
-    (cert) => {
-      if (phase !== 'open') return;
-      const idx = items.findIndex((item) => item.id === cert.id);
-      if (idx === -1) return;
+  const handleOpenCert = useCallback(
+    (index, sourceEl) => {
+      if (phase !== 'closed') return;
+      const cert = items[index];
+      if (!cert) return;
 
-      clearPhaseTimer();
       setDirection(1);
-      setSelectedIndex(idx);
-      setPhase('preview-opening');
+      setSelectedIndex(index);
 
-      phaseTimerRef.current = window.setTimeout(() => {
-        setPhase('preview-open');
-        closeBtnRef.current?.focus?.();
-        phaseTimerRef.current = null;
-      }, CERT_TIMINGS.previewOpen * 1000);
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const originEl = sourceEl || docRefs.current[cert.id];
+
+      if (prefersReduced || !cert.image || !originEl) {
+        setPhase('open');
+        window.requestAnimationFrame(() => closeBtnRef.current?.focus?.());
+        return;
+      }
+
+      pendingOpenRef.current = {
+        cert,
+        fromPose: measurePose(originEl),
+      };
+      setPhase('opening');
     },
-    [clearPhaseTimer, items, phase],
+    [items, phase],
   );
 
-  const handleClosePreview = useCallback(() => {
-    if (phase !== 'preview-open' && phase !== 'preview-opening') return;
+  const handleClose = useCallback(() => {
+    if (phase !== 'open') return;
 
-    clearPhaseTimer();
     const currentCert = selectedIndex !== null ? items[selectedIndex] : null;
-    setPhase('preview-closing');
+    const targetEl = currentCert ? docRefs.current[currentCert.id] : null;
+    const mediaEl = mediaRef.current;
 
-    phaseTimerRef.current = window.setTimeout(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced || !currentCert?.image || !targetEl || !mediaEl) {
+      setFlight(null);
       setSelectedIndex(null);
+      setPhase('closed');
+      targetEl?.focus?.();
+      return;
+    }
+
+    const fromRect = mediaEl.getBoundingClientRect();
+    const fromPose = {
+      cx: fromRect.left + fromRect.width / 2,
+      cy: fromRect.top + fromRect.height / 2,
+      width: fromRect.width,
+      height: fromRect.height,
+    };
+    const toPose = measurePose(targetEl);
+
+    setFlight({
+      mode: 'close',
+      src: currentCert.image,
+      left: fromPose.cx - fromPose.width / 2,
+      top: fromPose.cy - fromPose.height / 2,
+      width: fromPose.width,
+      height: fromPose.height,
+      initial: {
+        x: 0,
+        y: 0,
+        scaleX: 1,
+        scaleY: 1,
+        rotate: 0,
+      },
+      animate: {
+        x: toPose.cx - fromPose.cx,
+        y: toPose.cy - fromPose.cy,
+        scaleX: toPose.width / Math.max(fromPose.width, 1),
+        scaleY: toPose.height / Math.max(fromPose.height, 1),
+        rotate: toPose.angle,
+      },
+    });
+    setPhase('closing');
+  }, [items, phase, selectedIndex]);
+
+  const handleFlightComplete = useCallback(() => {
+    if (!flight) return;
+    if (flight.mode === 'open') {
+      setFlight(null);
       setPhase('open');
-      phaseTimerRef.current = null;
+      closeBtnRef.current?.focus?.();
+    } else {
+      const currentCert = selectedIndex !== null ? items[selectedIndex] : null;
+      setFlight(null);
+      setSelectedIndex(null);
+      setPhase('closed');
       if (currentCert) {
-        sheetRefs.current[currentCert.id]?.focus?.();
+        docRefs.current[currentCert.id]?.focus?.();
       }
-    }, CERT_TIMINGS.previewClose * 1000);
-  }, [clearPhaseTimer, items, phase, selectedIndex]);
+    }
+  }, [flight, items, selectedIndex]);
 
   const goPrev = useCallback(() => {
-    if (phase !== 'preview-open') return;
+    if (phase !== 'open') return;
     if (selectedIndex !== null && selectedIndex > 0) {
       setDirection(-1);
       setSelectedIndex(selectedIndex - 1);
@@ -171,21 +261,23 @@ export function Certifications({ certifications }) {
   }, [phase, selectedIndex]);
 
   const goNext = useCallback(() => {
-    if (phase !== 'preview-open') return;
+    if (phase !== 'open') return;
     if (selectedIndex !== null && selectedIndex < items.length - 1) {
       setDirection(1);
       setSelectedIndex(selectedIndex + 1);
     }
   }, [items.length, phase, selectedIndex]);
 
-  // Keyboard shortcuts & background scroll lock while preview is open
   useEffect(() => {
-    if (!isPreviewOpen) return undefined;
+    if (!isModalMounted) return undefined;
 
-    const handleKeyDown = (event) => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKey = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        handleClosePreview();
+        handleClose();
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
         goPrev();
@@ -195,207 +287,351 @@ export function Certifications({ certifications }) {
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
-
+    window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
     };
-  }, [goNext, goPrev, handleClosePreview, isPreviewOpen]);
+  }, [isModalMounted, handleClose, goPrev, goNext]);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <section id="certifications" className="section" aria-labelledby="certifications-heading">
-        <div ref={ref} className="container">
-          <div className="section-header cert-section-header reveal-heading">
-            <h2 id="certifications-heading" className="section-title">
+    <section
+      ref={sectionRef}
+      id="certifications"
+      data-surface="paper"
+      className="cert-editorial-section"
+      aria-labelledby="certifications-heading"
+    >
+      <div className="echo-container">
+        <div className="cert-editorial-topbar">
+          <div>
+            <p className="proj-micro-label">
+              <span className="proj-emerald-dot" aria-hidden="true" />
+              <span>{certifications.eyebrow}</span>
+            </p>
+            <motion.h2
+              id="certifications-heading"
+              className="cert-editorial-heading"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.75, ease: EASE_ENTER }}
+            >
               {certifications.heading}
-            </h2>
-            <p className="section-description">{certifications.description}</p>
+            </motion.h2>
           </div>
 
-          <div className="cert-folder-stage reveal-stagger" style={{ '--stagger-index': 1 }}>
-            <CertificateFolder
-              phase={phase}
-              breakpoint={breakpoint}
-              items={items}
-              activeCertId={activeCertId}
-              onToggle={handleToggleFolder}
-              onSelectCert={handleSelectCert}
-              onRegisterSheetRef={registerSheetRef}
-            />
+          <div className="cert-editorial-counter">
+            <span className="proj-micro-label">
+              0{items.length} VERIFIED CREDENTIALS — FREECODECAMP
+            </span>
+            <span className="cert-editorial-hint">Click either document to inspect full size</span>
           </div>
         </div>
 
-        <AnimatePresence>
-          {isPreviewOpen && selectedCert ? (
-            <motion.div
-              key="cert-backdrop"
-              className="cert-lightbox-backdrop"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="cert-lightbox-title"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{
-                duration: 0.45,
-                ease: CERT_EASE_ENTER,
-              }}
-              onClick={handleClosePreview}
+        {/* Asymmetrical floating physical-document composition (primary prominent, secondary layered behind/beside) */}
+        <div className="cert-composition-stage">
+          {primaryCert ? (
+            <motion.article
+              className="cert-float-unit cert-float-unit--primary"
+              style={{ y: primaryY }}
+              initial={{ opacity: 0, y: 36 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.85, ease: EASE_ENTER }}
             >
-              <motion.div
-                className="cert-lightbox-dialog"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{
-                  duration: 0.45,
-                  ease: CERT_EASE_ENTER,
+              <motion.button
+                ref={(el) => registerDocRef(primaryCert.id, el)}
+                type="button"
+                className="cert-document-sheet cert-document-sheet--primary"
+                style={{
+                  rotateZ: primaryRotate,
+                  visibility: liftedCertId === primaryCert.id ? 'hidden' : 'visible',
                 }}
-                onClick={(event) => event.stopPropagation()}
+                whileHover={{
+                  y: -6,
+                  rotateZ: -0.6,
+                  transition: { duration: 0.3, ease: EASE_ENTER },
+                }}
+                onClick={(e) => handleOpenCert(0, e.currentTarget)}
+                aria-label={`Inspect ${primaryCert.title} certificate (${primaryCert.date})`}
               >
-                <div className="cert-lightbox-header">
-                  <div className="cert-meta-clip">
-                    <AnimatePresence initial={false} mode="wait" custom={direction}>
-                      <motion.div
-                        key={`meta-${selectedCert.id}`}
-                        custom={direction}
-                        variants={navVariants}
-                        initial="enter"
-                        animate="center"
-                        exit="exit"
-                      >
-                        <p className="cert-doc-issuer">{selectedCert.issuer}</p>
-                        <h3 id="cert-lightbox-title" className="cert-lightbox-title">
-                          {selectedCert.title}
-                        </h3>
-                        <p className="cert-doc-date">{selectedCert.date}</p>
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
+                <img
+                  src={primaryCert.image}
+                  alt={`${primaryCert.title} — ${primaryCert.issuer} (${primaryCert.date})`}
+                  className="cert-document-img"
+                  loading="lazy"
+                  draggable={false}
+                />
+              </motion.button>
 
-                  <button
-                    ref={closeBtnRef}
-                    type="button"
-                    className="cert-lightbox-close"
-                    onClick={handleClosePreview}
-                    aria-label="Close certificate preview"
+              <div className="cert-editorial-caption cert-editorial-caption--primary">
+                <div className="cert-caption-meta">
+                  <span className="proj-emerald-dot" aria-hidden="true" />
+                  <span>{primaryCert.number} / PRIMARY CREDENTIAL</span>
+                  <span>—</span>
+                  <span>{primaryCert.date}</span>
+                </div>
+                <h3 className="cert-caption-title">{primaryCert.title}</h3>
+                <div className="cert-caption-links">
+                  <a
+                    href={primaryCert.credentialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
-                    <X size={18} aria-hidden="true" />
+                    Verify Credential ↗
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={primaryCert.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open PDF ↗
+                  </a>
+                </div>
+              </div>
+            </motion.article>
+          ) : null}
+
+          {secondaryCert ? (
+            <motion.article
+              className="cert-float-unit cert-float-unit--secondary"
+              style={{ y: secondaryY }}
+              initial={{ opacity: 0, y: 48 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.9, delay: 0.12, ease: EASE_ENTER }}
+            >
+              <motion.button
+                ref={(el) => registerDocRef(secondaryCert.id, el)}
+                type="button"
+                className="cert-document-sheet cert-document-sheet--secondary"
+                style={{
+                  rotateZ: secondaryRotate,
+                  visibility: liftedCertId === secondaryCert.id ? 'hidden' : 'visible',
+                }}
+                whileHover={{
+                  y: -6,
+                  rotateZ: 0.8,
+                  transition: { duration: 0.3, ease: EASE_ENTER },
+                }}
+                onClick={(e) => handleOpenCert(1, e.currentTarget)}
+                aria-label={`Inspect ${secondaryCert.title} certificate (${secondaryCert.date})`}
+              >
+                <img
+                  src={secondaryCert.image}
+                  alt={`${secondaryCert.title} — ${secondaryCert.issuer} (${secondaryCert.date})`}
+                  className="cert-document-img"
+                  loading="lazy"
+                  draggable={false}
+                />
+              </motion.button>
+
+              <div className="cert-editorial-caption cert-editorial-caption--secondary">
+                <div className="cert-caption-meta">
+                  <span>{secondaryCert.number} / {secondaryCert.issuer}</span>
+                  <span>—</span>
+                  <span>{secondaryCert.date}</span>
+                </div>
+                <h3 className="cert-caption-title">{secondaryCert.title}</h3>
+                <div className="cert-caption-links">
+                  <a
+                    href={secondaryCert.credentialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Verify Credential ↗
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={secondaryCert.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open PDF ↗
+                  </a>
+                </div>
+              </div>
+            </motion.article>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Centered uncropped preview modal */}
+      {isModalMounted ? (
+        <motion.div
+          className="echo-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="echo-cert-modal-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: isBackdropVisible ? 1 : 0 }}
+          transition={{
+            duration: isBackdropVisible ? 0.42 : 0.46,
+            ease: isBackdropVisible ? EASE_ENTER : EASE_EXIT,
+          }}
+          onClick={handleClose}
+        >
+          <motion.div
+            className="echo-modal-dialog"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: isBackdropVisible ? 1 : 0 }}
+            transition={{
+              duration: isBackdropVisible ? 0.34 : 0.22,
+              delay: isBackdropVisible ? 0.14 : 0,
+              ease: isBackdropVisible ? EASE_ENTER : EASE_EXIT,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="echo-modal-header">
+              <div style={{ overflow: 'hidden', minWidth: 0 }}>
+                <AnimatePresence initial={false} mode="wait" custom={direction}>
+                  <motion.div
+                    key={`meta-${selectedCert.id}`}
+                    custom={direction}
+                    variants={slideVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                  >
+                    <p className="echo-eyebrow">{selectedCert.issuer}</p>
+                    <h3 id="echo-cert-modal-title" className="echo-modal-title">
+                      {selectedCert.title}
+                    </h3>
+                    <p className="echo-eyebrow">{selectedCert.date}</p>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              <button
+                ref={closeBtnRef}
+                type="button"
+                className="echo-modal-close"
+                onClick={handleClose}
+                aria-label="Close certificate preview"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div
+              ref={mediaRef}
+              className="echo-modal-media"
+              style={{
+                aspectRatio: '1750 / 1352',
+                borderColor: showModalImage ? 'var(--ink-border)' : 'transparent',
+                backgroundColor: showModalImage ? '#ffffff' : 'transparent',
+              }}
+            >
+              <div
+                className="echo-modal-layer"
+                style={{ visibility: showModalImage ? 'visible' : 'hidden' }}
+              >
+                <AnimatePresence initial={false} mode="popLayout" custom={direction}>
+                  <motion.div
+                    key={selectedCert.id}
+                    className="echo-modal-layer"
+                    custom={direction}
+                    variants={slideVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                  >
+                    <img
+                      src={selectedCert.image}
+                      alt={`${selectedCert.title} certificate`}
+                      className="echo-modal-img"
+                      draggable={false}
+                    />
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+
+            <div className="echo-modal-footer">
+              <div className="echo-cert-actions">
+                <a
+                  href={selectedCert.credentialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="echo-btn echo-btn--solid echo-btn--sm"
+                >
+                  <span>Verify Credential</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+                <a
+                  href={selectedCert.pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="echo-btn echo-btn--sm"
+                >
+                  <FileText size={13} aria-hidden="true" />
+                  <span>Open PDF</span>
+                </a>
+              </div>
+
+              {items.length > 1 ? (
+                <div className="echo-modal-nav" aria-label="Certificate navigation">
+                  <button
+                    type="button"
+                    className="echo-btn echo-btn--sm"
+                    onClick={goPrev}
+                    disabled={!hasPrev}
+                    aria-label="Previous certificate"
+                  >
+                    <ArrowLeft size={14} aria-hidden="true" />
+                    <span>Previous</span>
+                  </button>
+                  <span className="echo-modal-counter" aria-live="polite" aria-atomic="true">
+                    {selectedIndex + 1} / {items.length}
+                  </span>
+                  <button
+                    type="button"
+                    className="echo-btn echo-btn--sm"
+                    onClick={goNext}
+                    disabled={!hasNext}
+                    aria-label="Next certificate"
+                  >
+                    <span>Next</span>
+                    <ArrowRight size={14} aria-hidden="true" />
                   </button>
                 </div>
+              ) : null}
+            </div>
+          </motion.div>
+        </motion.div>
+      ) : null}
 
-                <div className="cert-viewer-media">
-                  <motion.div
-                    layoutId={`cert-shared-${selectedCert.id}`}
-                    className="cert-viewer-layer"
-                    transition={{
-                      layout: {
-                        duration: CERT_TIMINGS.previewOpen,
-                        ease: CERT_EASE_ENTER,
-                      },
-                    }}
-                  >
-                    <AnimatePresence initial={false} mode="popLayout" custom={direction}>
-                      <motion.div
-                        key={selectedCert.id}
-                        className="cert-viewer-layer"
-                        custom={direction}
-                        variants={navVariants}
-                        initial="enter"
-                        animate="center"
-                        exit="exit"
-                      >
-                        {selectedCert.image ? (
-                          <img
-                            src={selectedCert.image}
-                            alt={`${selectedCert.title} certificate`}
-                            className="cert-viewer-img"
-                            draggable={false}
-                          />
-                        ) : selectedCert.pdfUrl ? (
-                          <iframe
-                            src={`${selectedCert.pdfUrl}#view=FitH`}
-                            title={`${selectedCert.title} certificate PDF`}
-                            className="cert-viewer-pdf"
-                          />
-                        ) : (
-                          <div className="cert-empty-box">
-                            <span className="cert-empty-icon" aria-hidden="true">
-                              <Award size={24} />
-                            </span>
-                            <p className="cert-empty-title">No preview file attached yet</p>
-                          </div>
-                        )}
-                      </motion.div>
-                    </AnimatePresence>
-                  </motion.div>
-                </div>
-
-                <div className="cert-lightbox-footer">
-                  <div className="cert-viewer-actions">
-                    {selectedCert.credentialUrl ? (
-                      <a
-                        href={selectedCert.credentialUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn--primary btn--sm"
-                      >
-                        <span>Verify Credential</span>
-                        <ExternalLink size={14} className="icon-shift-diag" aria-hidden="true" />
-                      </a>
-                    ) : null}
-                    {selectedCert.pdfUrl ? (
-                      <a
-                        href={selectedCert.pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn--secondary btn--sm"
-                      >
-                        <FileText size={14} aria-hidden="true" />
-                        <span>Open PDF</span>
-                      </a>
-                    ) : null}
-                  </div>
-
-                  {items.length > 1 ? (
-                    <div className="cert-modal-nav" aria-label="Certificate navigation">
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--sm"
-                        onClick={goPrev}
-                        disabled={!hasPrev}
-                        aria-label="Previous certificate"
-                      >
-                        <ArrowLeft size={14} aria-hidden="true" />
-                        <span>Previous</span>
-                      </button>
-
-                      <span className="cert-modal-counter" aria-live="polite" aria-atomic="true">
-                        {selectedIndex + 1} / {items.length}
-                      </span>
-
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--sm"
-                        onClick={goNext}
-                        disabled={!hasNext}
-                        aria-label="Next certificate"
-                      >
-                        <span>Next</span>
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              </motion.div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-      </section>
-    </MotionConfig>
+      {/* Single opaque (opacity: 1) shared-element flying document — zero ghosting */}
+      {flight ? (
+        <motion.img
+          key={`cert-flight-${flight.mode}`}
+          src={flight.src}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            zIndex: 240,
+            left: flight.left,
+            top: flight.top,
+            width: flight.width,
+            height: flight.height,
+            objectFit: 'contain',
+            backgroundColor: '#ffffff',
+            boxShadow: '0 26px 60px rgba(0, 0, 0, 0.36)',
+            pointerEvents: 'none',
+            transformOrigin: 'center center',
+          }}
+          initial={flight.initial}
+          animate={flight.animate}
+          transition={{
+            duration: flight.mode === 'open' ? FLIGHT_OPEN_S : FLIGHT_CLOSE_S,
+            ease: flight.mode === 'open' ? EASE_ENTER : EASE_EXIT,
+          }}
+          onAnimationComplete={handleFlightComplete}
+        />
+      ) : null}
+    </section>
   );
 }

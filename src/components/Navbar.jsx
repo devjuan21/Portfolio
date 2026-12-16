@@ -1,162 +1,177 @@
 import { useEffect, useState } from 'react';
-import { Download, Menu, X } from 'lucide-react';
-import { ThemeToggle } from './ThemeToggle';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
 
-export function Navbar({
-  personal,
-  navigation,
-  activeSection,
-  onSelectSection,
-  theme,
-  onToggleTheme,
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+const EASE = [0.22, 1, 0.36, 1];
+
+export function Navbar({ personal, navigation, activeSection, onSelectSection }) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [overPaper, setOverPaper] = useState(true);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const next = window.scrollY > 12;
-      setScrolled((prev) => (prev === next ? prev : next));
-    };
+    const paperSections = Array.from(document.querySelectorAll('[data-surface="paper"]'));
+    if (paperSections.length === 0) return undefined;
 
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const intersectingSet = new Set();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            intersectingSet.add(entry.target);
+          } else {
+            intersectingSet.delete(entry.target);
+          }
+        });
+        setOverPaper(intersectingSet.size > 0);
+      },
+      { rootMargin: '-12px 0px -92% 0px', threshold: 0 },
+    );
+
+    paperSections.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    if (!menuOpen) return undefined;
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-      }
-    };
-
-    const previousOverflow = document.body.style.overflow;
+    if (!drawerOpen) return undefined;
+    const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
+    const onKey = (e) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
     };
-  }, [menuOpen]);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [drawerOpen]);
 
-  const closeMenu = () => setMenuOpen(false);
-
-  const handleNavClick = (id) => {
+  const handleLinkClick = (href) => {
+    const id = href.replace('#', '');
     onSelectSection?.(id);
-    setMenuOpen(false);
+    setDrawerOpen(false);
   };
 
   return (
-    <header className={scrolled ? 'site-header site-header--scrolled' : 'site-header'}>
-      <div className="container nav-inner">
-        <a
-          href="#home"
-          className="brand-link"
-          translate="no"
-          onClick={() => handleNavClick('home')}
-        >
-          <span>{personal.brandMark}</span>
-          <span className="brand-dot" aria-hidden="true" />
-        </a>
-
-        <nav className="nav-desktop" aria-label="Primary navigation">
-          <ul className="nav-list">
-            {navigation.map((item) => {
-              const id = item.href.slice(1);
-              const isActive = activeSection === id;
-              return (
-                <li key={item.href}>
-                  <a
-                    href={item.href}
-                    className={isActive ? 'nav-link nav-link--active' : 'nav-link'}
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => handleNavClick(id)}
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        <div className="nav-actions">
-          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-
+    <>
+      <header className={overPaper ? 'echo-nav echo-nav--paper' : 'echo-nav echo-nav--dark'}>
+        <div className="echo-nav-inner">
           <a
-            href={personal.resumeUrl}
-            download={personal.resumeFilename}
-            className="btn btn--secondary btn--sm nav-desktop"
+            href="#home"
+            className="echo-brand"
+            onClick={() => handleLinkClick('#home')}
           >
-            <Download size={15} className="icon-shift-down" aria-hidden="true" />
-            <span>Resume</span>
+            {personal.brandMark}
           </a>
 
-          <button
-            type="button"
-            className="nav-menu-btn"
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={menuOpen}
-            aria-controls="mobile-navigation-drawer"
-            onClick={() => setMenuOpen((prev) => !prev)}
-          >
-            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-          </button>
-        </div>
-      </div>
-
-      {menuOpen ? (
-        <div
-          id="mobile-navigation-drawer"
-          className="mobile-drawer"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-        >
-          <nav aria-label="Mobile links">
-            <ul className="mobile-nav-list">
-              {navigation.map((item, index) => {
-                const id = item.href.slice(1);
-                const isActive = activeSection === id;
-                return (
-                  <li
-                    key={item.href}
-                    className="mobile-nav-item"
-                    style={{ '--stagger-index': index }}
-                  >
-                    <a
-                      href={item.href}
-                      className={
-                        isActive ? 'mobile-nav-link mobile-nav-link--active' : 'mobile-nav-link'
-                      }
-                      aria-current={isActive ? 'page' : undefined}
-                      onClick={() => handleNavClick(id)}
-                    >
-                      {item.label}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+          <nav aria-label="Primary navigation" className="echo-nav-links">
+            {navigation.map((item) => {
+              const id = item.href.replace('#', '');
+              const isActive = activeSection === id;
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={isActive ? 'echo-nav-link echo-nav-link--active' : 'echo-nav-link'}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => handleLinkClick(item.href)}
+                >
+                  {item.label}
+                  {isActive ? (
+                    <motion.span
+                      layoutId="echo-nav-underline"
+                      className="echo-nav-indicator"
+                      transition={{ duration: 0.3, ease: EASE }}
+                    />
+                  ) : null}
+                </a>
+              );
+            })}
           </nav>
 
-          <div className="mobile-drawer-footer">
+          <div className="echo-nav-actions">
             <a
               href={personal.resumeUrl}
               download={personal.resumeFilename}
-              className="btn btn--primary"
-              onClick={closeMenu}
+              className="echo-nav-resume"
             >
-              <Download size={16} aria-hidden="true" />
-              <span>Download Resume</span>
+              <span>Resume</span>
+              <ArrowUpRight size={13} aria-hidden="true" />
             </a>
+
+            <button
+              type="button"
+              className="echo-nav-menu-btn"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open menu"
+              aria-expanded={drawerOpen}
+            >
+              <Menu size={18} aria-hidden="true" />
+            </button>
           </div>
         </div>
-      ) : null}
-    </header>
+      </header>
+
+      <AnimatePresence>
+        {drawerOpen ? (
+          <motion.div
+            key="echo-drawer"
+            className="echo-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            initial={{ opacity: 0, y: '-6%' }}
+            animate={{ opacity: 1, y: '0%' }}
+            exit={{ opacity: 0, y: '-6%' }}
+            transition={{ duration: 0.35, ease: EASE }}
+          >
+            <div className="echo-drawer-top">
+              <span className="echo-brand">{personal.brandMark}</span>
+              <button
+                type="button"
+                className="echo-nav-menu-btn"
+                style={{ display: 'inline-flex' }}
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close menu"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <nav className="echo-drawer-links" aria-label="Mobile navigation links">
+              {navigation.map((item, idx) => {
+                const id = item.href.replace('#', '');
+                const isActive = activeSection === id;
+                return (
+                  <motion.a
+                    key={item.href}
+                    href={item.href}
+                    className={
+                      isActive ? 'echo-drawer-link echo-drawer-link--active' : 'echo-drawer-link'
+                    }
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.35, delay: 0.05 * idx, ease: EASE }}
+                    onClick={() => handleLinkClick(item.href)}
+                  >
+                    {item.label}
+                  </motion.a>
+                );
+              })}
+            </nav>
+
+            <div className="echo-drawer-foot">
+              <span>{personal.location}</span>
+              <a
+                href={personal.resumeUrl}
+                download={personal.resumeFilename}
+                onClick={() => setDrawerOpen(false)}
+              >
+                Resume ↗
+              </a>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </>
   );
 }

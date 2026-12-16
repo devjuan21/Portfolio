@@ -1,89 +1,68 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 
-const HOLD_START_MS = 1230;
-const EXIT_START_MS = 1730;
-const DONE_MS = 2460;
+const EASE = [0.22, 1, 0.36, 1];
 
-export function PageLoader({ brandMark = 'Juan', onComplete }) {
-  const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
-
-  const [phase, setPhase] = useState(() => {
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return 'done';
-    }
-    return 'intro';
-  });
+export function PageLoader({ brandMark = 'JUAN.', onComplete }) {
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    if (phase === 'done') {
-      onCompleteRef.current?.();
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      setVisible(false);
+      onComplete?.();
       return undefined;
     }
 
-    const holdTimer = window.setTimeout(() => {
-      setPhase('hold');
-    }, HOLD_START_MS);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
-    const exitTimer = window.setTimeout(() => {
-      setPhase('exiting');
-      onCompleteRef.current?.();
-    }, EXIT_START_MS);
-
-    const doneTimer = window.setTimeout(() => {
-      setPhase('done');
-    }, DONE_MS);
+    const timer = window.setTimeout(() => {
+      setVisible(false);
+      document.body.style.overflow = previousOverflow;
+      onComplete?.();
+    }, 1550);
 
     return () => {
-      window.clearTimeout(holdTimer);
-      window.clearTimeout(exitTimer);
-      window.clearTimeout(doneTimer);
+      window.clearTimeout(timer);
+      document.body.style.overflow = previousOverflow;
     };
-    // Run once on initial mount only — never replay on re-renders
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (phase === 'done') return null;
-
-  const word = brandMark.replace(/\.$/, '') || 'Juan';
-  const letters = Array.from(word);
-
-  const rootClass = [
-    'page-loader',
-    phase === 'hold' ? 'page-loader--hold' : '',
-    phase === 'exiting' ? 'page-loader--exiting' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  }, [onComplete]);
 
   return (
-    <div
-      className={rootClass}
-      role="status"
-      aria-label={`Loading ${word} portfolio`}
-      aria-live="polite"
-    >
-      <div className="page-loader-word" translate="no" aria-hidden="true">
-        {letters.map((letter, index) => {
-          const isAccent = word === 'Juan' && index >= 2;
-          return (
-            <span
-              key={`${letter}-${index}`}
-              className={
-                isAccent
-                  ? 'page-loader-letter page-loader-letter--accent'
-                  : 'page-loader-letter'
-              }
-              style={{ '--letter-index': index }}
-            >
-              {letter === ' ' ? '\u00A0' : letter}
-            </span>
-          );
-        })}
-      </div>
-    </div>
+    <AnimatePresence>
+      {visible ? (
+        <motion.div
+          key="echo-loader"
+          className="echo-loader"
+          aria-hidden="true"
+          initial={{ y: '0%' }}
+          exit={{ y: '-100%' }}
+          transition={{ duration: 0.78, ease: EASE }}
+        >
+          <motion.span
+            className="echo-loader-wordmark"
+            initial={{ opacity: 0, scale: 0.94, letterSpacing: '0.26em' }}
+            animate={{ opacity: 1, scale: 1, letterSpacing: '0.02em' }}
+            exit={{ opacity: 0, y: -24 }}
+            transition={{ duration: 0.95, ease: EASE }}
+          >
+            {brandMark}
+          </motion.span>
+          <motion.span
+            className="echo-loader-meta"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5, delay: 0.25 }}
+          >
+            John Vee Perez — Portfolio
+          </motion.span>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }

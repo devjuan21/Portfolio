@@ -1,120 +1,135 @@
-import { ArrowDownRight, Mail } from 'lucide-react';
-import { SocialIcon } from './SocialIcon';
-import { Magnet } from './reactbits/Magnet';
+import { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 
-export function Hero({ personal, socials, ready }) {
-  const initial = personal.name.trim().charAt(0).toUpperCase() || 'J';
-  const nameChars = Array.from(personal.name);
+const EASE = [0.22, 1, 0.36, 1];
+
+export function Hero({ personal, ready }) {
+  const heroRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+
+  const titleShiftLeft = useTransform(scrollYProgress, [0, 1], ['0%', '-5%']);
+  const titleShiftRight = useTransform(scrollYProgress, [0, 1], ['0%', '6%']);
+  const portraitY = useTransform(scrollYProgress, [0, 1], ['0%', '10%']);
 
   return (
     <section
+      ref={heroRef}
       id="home"
-      className={ready ? 'section section--hero hero-ready' : 'section section--hero'}
-      aria-labelledby="hero-heading"
+      data-surface="paper"
+      className="echo-hero"
+      aria-label="Introduction"
     >
-      <div className="container hero-grid">
-        <div>
-          <p className="hero-greeting hero-stagger" style={{ '--hero-step': 0 }}>
-            {personal.greeting}
-          </p>
+      <div className="echo-container" style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
+        <motion.div
+          className="echo-hero-top-meta"
+          initial={{ opacity: 0, y: 12 }}
+          animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+          transition={{ duration: 0.7, delay: 0.1, ease: EASE }}
+        >
+          <div className="echo-hero-meta-block">
+            <span>Brand</span>
+            <strong>
+              {personal.brandMark} / {personal.handle}
+            </strong>
+          </div>
+          <div className="echo-hero-meta-block">
+            <span>Role</span>
+            <strong>{personal.role}</strong>
+          </div>
+          <div className="echo-hero-meta-block">
+            <span>Based In</span>
+            <strong>{personal.location}</strong>
+          </div>
+        </motion.div>
 
-          <h1 id="hero-heading" className="hero-name" translate="no" aria-label={personal.name}>
-            <span className="hero-name-line" aria-hidden="true">
-              {nameChars.map((char, index) => {
-                const isAccent = personal.name === 'Juan' && index >= 2;
-                return (
-                  <span key={`${char}-${index}`} className="hero-char-mask">
-                    <span
-                      className={isAccent ? 'hero-char hero-char--accent' : 'hero-char'}
-                      style={{ '--char-index': index }}
-                    >
-                      {char === ' ' ? '\u00A0' : char}
-                    </span>
-                  </span>
-                );
-              })}
-            </span>
-          </h1>
+        <div className="echo-hero-stage">
+          <div className="echo-hero-title-wrap">
+            <motion.p
+              className="echo-hero-kicker"
+              initial={{ opacity: 0, y: 16 }}
+              animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+              transition={{ duration: 0.75, delay: 0.15, ease: EASE }}
+            >
+              Web Developer &amp; Builder
+            </motion.p>
 
-          <p className="hero-role hero-stagger" style={{ '--hero-step': 2 }}>
-            {personal.role}
-          </p>
+            <h1 className="echo-hero-title">
+              <span className="echo-hero-title-line">
+                <motion.span
+                  style={{ display: 'inline-block', x: titleShiftLeft }}
+                  initial={{ y: '105%' }}
+                  animate={ready ? { y: '0%' } : { y: '105%' }}
+                  transition={{ duration: 0.85, delay: 0.2, ease: EASE }}
+                >
+                  {personal.firstName}
+                </motion.span>
+              </span>
+              <span className="echo-hero-title-line echo-hero-title-line--offset">
+                <motion.span
+                  style={{ display: 'inline-block', x: titleShiftRight }}
+                  initial={{ y: '105%' }}
+                  animate={ready ? { y: '0%' } : { y: '105%' }}
+                  transition={{ duration: 0.85, delay: 0.32, ease: EASE }}
+                >
+                  {personal.lastName}
+                </motion.span>
+              </span>
+            </h1>
+          </div>
 
-          <p className="hero-intro hero-stagger" style={{ '--hero-step': 3 }}>
-            {personal.intro}
-          </p>
+          <motion.div
+            className="echo-hero-portrait-col"
+            style={{ y: portraitY }}
+            initial={{ opacity: 0, y: 28 }}
+            animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+            transition={{ duration: 0.9, delay: 0.3, ease: EASE }}
+          >
+            <div className="echo-hero-portrait-frame">
+              <img
+                src={personal.profileImage}
+                alt={personal.profileAlt}
+                width="390"
+                height="520"
+                className="echo-hero-portrait-img"
+              />
+            </div>
+            <div className="echo-hero-portrait-caption">
+              <span>{personal.handle}</span>
+              <span>PH / 2026</span>
+            </div>
+          </motion.div>
+        </div>
 
-          <div className="hero-actions hero-stagger" style={{ '--hero-step': 4 }}>
-            <Magnet padding={24} strength={5}>
-              <a href="#projects" className="btn btn--primary">
-                <span>View My Projects</span>
-                <ArrowDownRight size={16} className="icon-shift-down" aria-hidden="true" />
-              </a>
-            </Magnet>
-            <a href="#contact" className="btn btn--secondary">
-              <Mail size={16} aria-hidden="true" />
-              <span>Contact Me</span>
+        <motion.div
+          className="echo-hero-bottom"
+          initial={{ opacity: 0, y: 12 }}
+          animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+          transition={{ duration: 0.7, delay: 0.45, ease: EASE }}
+        >
+          <div className="echo-hero-actions">
+            <a href="#projects" className="echo-btn echo-btn--paper">
+              <span>View Work</span>
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+            <a
+              href={personal.resumeUrl}
+              download={personal.resumeFilename}
+              className="echo-btn echo-btn--paper"
+              style={{ opacity: 0.72 }}
+            >
+              <span>Download CV</span>
             </a>
           </div>
 
-          <div className="hero-socials hero-stagger" style={{ '--hero-step': 5 }}>
-            {socials.slice(0, 3).map((social) => (
-              <a
-                key={social.id}
-                href={social.href}
-                className="icon-link"
-                aria-label={social.label}
-                target={social.id === 'email' ? undefined : '_blank'}
-                rel={social.id === 'email' ? undefined : 'noopener noreferrer'}
-              >
-                <SocialIcon id={social.id} size={18} />
-              </a>
-            ))}
-
-            <span className="hero-status">
-              <span className="status-dot" aria-hidden="true" />
-              <span>{personal.availability}</span>
-            </span>
-          </div>
-        </div>
-
-        <div className="hero-portrait-wrap">
-          <div className="hero-portrait-enter">
-            <span className="portrait-accent-tl" aria-hidden="true" />
-            <span className="portrait-accent-br" aria-hidden="true" />
-
-            <figure className="portrait-frame">
-              <div className="portrait-media">
-                {personal.profileImage ? (
-                  <img
-                    src={personal.profileImage}
-                    alt={personal.profileAlt}
-                    width="360"
-                    height="450"
-                    fetchPriority="high"
-                    className="portrait-image"
-                  />
-                ) : (
-                  <div className="portrait-placeholder" role="img" aria-label={personal.profileAlt}>
-                    <div className="portrait-monogram" aria-hidden="true">
-                      {initial}
-                    </div>
-                    <p className="portrait-placeholder-title">Profile Photo Placeholder</p>
-                    <p className="portrait-placeholder-hint">
-                      Add your image in /public and set profileImage in portfolioData.js
-                    </p>
-                  </div>
-                )}
-              </div>
-              <figcaption className="portrait-caption">
-                <span>{personal.location}</span>
-                <span className="portrait-tag" translate="no">
-                  BSIT
-                </span>
-              </figcaption>
-            </figure>
-          </div>
-        </div>
+          <a href="#about" className="echo-scroll-cue">
+            <span>Scroll to explore</span>
+            <ArrowDown size={13} aria-hidden="true" />
+          </a>
+        </motion.div>
       </div>
     </section>
   );
