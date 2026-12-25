@@ -1,8 +1,8 @@
-export function TechIcon({ id }) {
+export function TechIcon({ id, size = 36 }) {
   switch (id) {
     case 'html5':
       return (
-        <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
           <path fill="#E34F26" d="M9 6h30l-2.7 31.2L24 41l-12.3-3.8L9 6z" />
           <path fill="#EF652A" d="M24 9v29l9.9-3 2.2-26H24z" />
           <path
@@ -199,6 +199,68 @@ export function TechIcon({ id }) {
             d="M33.8 6.5L19.4 19.7 11.4 13.6 8 15.4v17.2l3.4 1.8 8-6.1 14.4 13.2L40 38.4V9.6l-6.2-3.1zM33 16.4v15.2l-9.6-7.6L33 16.4z"
           />
         </svg>
+      );
+
+    case 'cpp':
+      return (
+        <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
+          <path fill="#00599C" d="M24 5l16.5 9.5v19L24 43 7.5 33.5v-19L24 5z" />
+          <path fill="#004482" d="M24 24l16.5 9.5L24 43 7.5 33.5 24 24z" />
+          <path
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+            d="M27.2 18.2a8 8 0 1 0 0 11.6"
+          />
+          <path stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" d="M29.5 24h5M32 21.5v5M36.5 24h5M39 21.5v5" />
+        </svg>
+      );
+
+    case 'esp32':
+      return (
+        <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
+          <rect x="12" y="12" width="24" height="24" rx="4" fill="#E7352C" />
+          <path
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            d="M18 29a9 9 0 0 1 12 0M20.5 24.5a5.5 5.5 0 0 1 7 0"
+          />
+          <circle cx="24" cy="29.5" r="2" fill="#FFFFFF" />
+          <path
+            stroke="#A1A1AA"
+            strokeWidth="2"
+            strokeLinecap="round"
+            d="M17 7v5M24 7v5M31 7v5M17 36v5M24 36v5M31 36v5M7 17h5M7 24h5M7 31h5M36 17h5M36 24h5M36 31h5"
+          />
+        </svg>
+      );
+
+    case 'cursor':
+      return (
+        <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
+          <path fill="#F5F5F3" d="M24 6l16 9.2v17.6L24 42 8 32.8V15.2L24 6z" />
+          <path fill="#27272A" d="M24 6v18l16-8.8L24 6z" />
+          <path fill="#52525B" d="M24 24v18l16-9.2V15.2L24 24z" />
+          <path fill="#18181B" d="M24 24L8 15.2v17.6L24 42V24z" />
+          <path fill="#FFFFFF" d="M24 14l9.5 16.5-6.2-1.8L24 34.5V14z" />
+        </svg>
+      );
+
+    case 'canva':
+      return (
+        <img
+          src="/images/skills/canva-logo.svg"
+          alt="Canva logo"
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="echo-skill-logo-img"
+        />
       );
 
     case 'figma':

@@ -84,16 +84,23 @@ export function Hero({ personal, ready }) {
           <motion.div
             className="echo-hero-portrait-col"
             style={{ y: portraitY }}
-            initial={{ opacity: 0, y: 28 }}
-            animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
-            transition={{ duration: 0.9, delay: 0.3, ease: EASE }}
+            initial={{ opacity: 0, y: 22, scale: 0.97 }}
+            animate={
+              ready
+                ? { opacity: 1, y: 0, scale: 1 }
+                : { opacity: 0, y: 22, scale: 0.97 }
+            }
+            transition={{ duration: 0.85, delay: 0.28, ease: EASE }}
           >
             <div className="echo-hero-portrait-frame">
               <img
                 src={personal.profileImage}
                 alt={personal.profileAlt}
-                width="390"
-                height="520"
+                width="1973"
+                height="1945"
+                fetchPriority="high"
+                decoding="async"
+                draggable={false}
                 className="echo-hero-portrait-img"
               />
             </div>

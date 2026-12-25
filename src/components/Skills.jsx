@@ -1,7 +1,28 @@
-import { Fragment } from 'react';
 import { motion } from 'framer-motion';
+import { TechIcon } from './TechIcon';
 
 const EASE = [0.22, 1, 0.36, 1];
+
+const ICON_ID_MAP = {
+  HTML: 'html5',
+  CSS: 'css3',
+  JavaScript: 'javascript',
+  React: 'react',
+  PHP: 'php',
+  MySQL: 'mysql',
+  'Node.js': 'nodejs',
+  Supabase: 'supabase',
+  Firebase: 'firebase',
+  'C/C++': 'cpp',
+  Arduino: 'arduino',
+  ESP32: 'esp32',
+  Git: 'git',
+  GitHub: 'github',
+  'VS Code': 'vscode',
+  Cursor: 'cursor',
+  Figma: 'figma',
+  Canva: 'canva',
+};
 
 export function Skills({ skills }) {
   return (
@@ -38,18 +59,19 @@ export function Skills({ skills }) {
                 <span className="echo-skill-cat">{category.title}</span>
               </div>
 
-              <div className="echo-skill-words">
-                {category.items.map((item, itemIdx) => (
-                  <Fragment key={item}>
-                    <span className="echo-skill-word">{item}</span>
-                    {itemIdx < category.items.length - 1 ? (
-                      <span className="echo-skill-sep" aria-hidden="true">
-                        /
+              <ul className="echo-skill-logos" aria-label={category.title}>
+                {category.items.map((item) => {
+                  const iconId = ICON_ID_MAP[item] || item.toLowerCase();
+                  return (
+                    <li key={item} className="echo-skill-logo-item" title={item}>
+                      <span className="echo-skill-logo-icon">
+                        <TechIcon id={iconId} size={36} />
                       </span>
-                    ) : null}
-                  </Fragment>
-                ))}
-              </div>
+                      <span className="echo-skill-logo-name">{item}</span>
+                    </li>
+                  );
+                })}
+              </ul>
             </motion.div>
           ))}
         </div>

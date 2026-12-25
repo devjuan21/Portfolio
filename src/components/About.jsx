@@ -11,7 +11,7 @@ export function About({ about, personal }) {
   });
 
   const watermarkX = useTransform(scrollYProgress, [0, 1], ['0%', '-12%']);
-  const photoY = useTransform(scrollYProgress, [0, 1], ['-6%', '6%']);
+  const photoY = useTransform(scrollYProgress, [0, 1], ['-3%', '3%']);
 
   return (
     <section ref={sectionRef} id="about" className="echo-about" aria-labelledby="about-heading">
@@ -35,25 +35,28 @@ export function About({ about, personal }) {
         </motion.p>
 
         <div className="echo-about-grid">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
+          <motion.figure
+            className="echo-about-portrait-col"
+            initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.8, ease: EASE }}
           >
-            <div className="echo-about-photo-frame">
-              <motion.img
-                src={personal.profileImage}
-                alt={personal.profileAlt}
-                style={{ y: photoY, scale: 1.12 }}
-                className="echo-about-photo"
-                loading="lazy"
-              />
-            </div>
-            <p className="echo-about-photo-label">
+            <motion.img
+              src={personal.profileImage}
+              alt={personal.profileAlt}
+              width="1973"
+              height="1945"
+              style={{ y: photoY }}
+              className="echo-about-photo"
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+            />
+            <figcaption className="echo-about-photo-label">
               {personal.name} — {personal.location}
-            </p>
-          </motion.div>
+            </figcaption>
+          </motion.figure>
 
           <div>
             <motion.h2

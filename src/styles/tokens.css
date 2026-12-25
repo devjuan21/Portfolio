@@ -30,6 +30,7 @@
 
   /* Layout */
   --nav-height: 72px;
+  --header-height: var(--nav-height);
   --container-max: 1360px;
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
 

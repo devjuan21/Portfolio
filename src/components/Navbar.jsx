@@ -12,23 +12,32 @@ export function Navbar({ personal, navigation, activeSection, onSelectSection })
     const paperSections = Array.from(document.querySelectorAll('[data-surface="paper"]'));
     if (paperSections.length === 0) return undefined;
 
-    const intersectingSet = new Set();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            intersectingSet.add(entry.target);
-          } else {
-            intersectingSet.delete(entry.target);
-          }
-        });
-        setOverPaper(intersectingSet.size > 0);
-      },
-      { rootMargin: '-12px 0px -92% 0px', threshold: 0 },
-    );
+    let rafId = 0;
+    const probeY = 36; // vertical midpoint of the 72px fixed navbar
 
-    paperSections.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    const evaluateSurface = () => {
+      rafId = 0;
+      const isPaperUnderNav = paperSections.some((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.top <= probeY && rect.bottom >= probeY;
+      });
+      setOverPaper((prev) => (prev === isPaperUnderNav ? prev : isPaperUnderNav));
+    };
+
+    const scheduleEvaluate = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(evaluateSurface);
+    };
+
+    evaluateSurface();
+    window.addEventListener('scroll', scheduleEvaluate, { passive: true });
+    window.addEventListener('resize', scheduleEvaluate, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', scheduleEvaluate);
+      window.removeEventListener('resize', scheduleEvaluate);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   useEffect(() => {

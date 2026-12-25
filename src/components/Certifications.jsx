@@ -59,7 +59,9 @@ export function Certifications({ certifications }) {
   const [flight, setFlight] = useState(null);
 
   const docRefs = useRef({});
+  const dialogRef = useRef(null);
   const mediaRef = useRef(null);
+  const flightRef = useRef(null);
   const closeBtnRef = useRef(null);
   const pendingOpenRef = useRef(null);
 
@@ -129,7 +131,11 @@ export function Certifications({ certifications }) {
       height: toRect.height,
     };
 
+    // Single uniform scale guarantees zero aspect-ratio stretching or squashing
+    const uniformScale = fromPose.width / Math.max(toPose.width, 1);
+
     setFlight({
+      id: `open-${cert.id}-${Date.now()}`,
       mode: 'open',
       src: cert.image,
       left: toPose.cx - toPose.width / 2,
@@ -139,15 +145,13 @@ export function Certifications({ certifications }) {
       initial: {
         x: fromPose.cx - toPose.cx,
         y: fromPose.cy - toPose.cy,
-        scaleX: fromPose.width / Math.max(toPose.width, 1),
-        scaleY: fromPose.height / Math.max(toPose.height, 1),
+        scale: uniformScale,
         rotate: fromPose.angle,
       },
       animate: {
         x: 0,
         y: 0,
-        scaleX: 1,
-        scaleY: 1,
+        scale: 1,
         rotate: 0,
       },
     });
@@ -183,7 +187,8 @@ export function Certifications({ certifications }) {
   );
 
   const handleClose = useCallback(() => {
-    if (phase !== 'open') return;
+    // Allow closing both when fully open and mid-opening (smooth reversal without flicker)
+    if (phase !== 'open' && phase !== 'opening') return;
 
     const currentCert = selectedIndex !== null ? items[selectedIndex] : null;
     const targetEl = currentCert ? docRefs.current[currentCert.id] : null;
@@ -201,16 +206,27 @@ export function Certifications({ certifications }) {
       return;
     }
 
-    const fromRect = mediaEl.getBoundingClientRect();
-    const fromPose = {
-      cx: fromRect.left + fromRect.width / 2,
-      cy: fromRect.top + fromRect.height / 2,
-      width: fromRect.width,
-      height: fromRect.height,
-    };
+    // If closing mid-open, capture the flying element's exact current pose so it reverses seamlessly
+    const liveFlightEl = phase === 'opening' ? flightRef.current : null;
+    const fromPose = liveFlightEl
+      ? measurePose(liveFlightEl)
+      : (() => {
+          const r = mediaEl.getBoundingClientRect();
+          return {
+            cx: r.left + r.width / 2,
+            cy: r.top + r.height / 2,
+            width: r.width,
+            height: r.height,
+            angle: 0,
+          };
+        })();
     const toPose = measurePose(targetEl);
 
+    // Single uniform scale preserves exact 1750:1352 certificate proportions during return
+    const endScale = toPose.width / Math.max(fromPose.width, 1);
+
     setFlight({
+      id: `close-${currentCert.id}-${Date.now()}`,
       mode: 'close',
       src: currentCert.image,
       left: fromPose.cx - fromPose.width / 2,
@@ -220,15 +236,13 @@ export function Certifications({ certifications }) {
       initial: {
         x: 0,
         y: 0,
-        scaleX: 1,
-        scaleY: 1,
-        rotate: 0,
+        scale: 1,
+        rotate: fromPose.angle,
       },
       animate: {
         x: toPose.cx - fromPose.cx,
         y: toPose.cy - fromPose.cy,
-        scaleX: toPose.width / Math.max(fromPose.width, 1),
-        scaleY: toPose.height / Math.max(fromPose.height, 1),
+        scale: endScale,
         rotate: toPose.angle,
       },
     });
@@ -284,6 +298,20 @@ export function Certifications({ certifications }) {
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
         goNext();
+      } else if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -474,6 +502,7 @@ export function Certifications({ certifications }) {
           onClick={handleClose}
         >
           <motion.div
+            ref={dialogRef}
             className="echo-modal-dialog"
             initial={{ opacity: 0 }}
             animate={{ opacity: isBackdropVisible ? 1 : 0 }}
@@ -603,10 +632,11 @@ export function Certifications({ certifications }) {
         </motion.div>
       ) : null}
 
-      {/* Single opaque (opacity: 1) shared-element flying document — zero ghosting */}
+      {/* Single opaque (opacity: 1) shared-element flying document — zero ghosting or stretch */}
       {flight ? (
         <motion.img
-          key={`cert-flight-${flight.mode}`}
+          ref={flightRef}
+          key={flight.id}
           src={flight.src}
           alt=""
           aria-hidden="true"
@@ -618,10 +648,12 @@ export function Certifications({ certifications }) {
             width: flight.width,
             height: flight.height,
             objectFit: 'contain',
+            objectPosition: 'center',
             backgroundColor: '#ffffff',
             boxShadow: '0 26px 60px rgba(0, 0, 0, 0.36)',
             pointerEvents: 'none',
             transformOrigin: 'center center',
+            willChange: 'transform',
           }}
           initial={flight.initial}
           animate={flight.animate}
