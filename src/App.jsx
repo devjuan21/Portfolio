@@ -13,6 +13,7 @@ import { Certifications } from './components/Certifications';
 import { Services } from './components/Services';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
+import { RobotCompanion } from './components/RobotCompanion';
 
 const SECTION_IDS = [
   'home',
@@ -70,6 +71,8 @@ export default function App() {
         personal={PORTFOLIO_DATA.personal}
         socials={PORTFOLIO_DATA.socials}
       />
+
+      <RobotCompanion ready={heroReady} />
     </MotionConfig>
   );
 }

@@ -94,6 +94,16 @@ export function Certifications({ certifications }) {
   const secondaryY = useTransform(smoothScroll, [0, 0.5, 1], ['15%', '0%', '-9%']);
   const secondaryRotate = useTransform(smoothScroll, [0, 0.5, 1], [5.2, 2.4, 0.8]);
 
+  // Notify global floating companion when a certificate opens/closes
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(
+      new CustomEvent('portfolio:cert-open', {
+        detail: { open: phase === 'opening' || phase === 'open' },
+      }),
+    );
+  }, [phase]);
+
   // Preload certificate images so FLIP flight & Previous/Next never flash
   useEffect(() => {
     items.forEach((cert) => {

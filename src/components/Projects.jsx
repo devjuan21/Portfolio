@@ -61,6 +61,7 @@ export function Projects({ projects }) {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [previewModes, setPreviewModes] = useState({});
   const [inspected, setInspected] = useState(null);
 
   const sectionRef = useRef(null);
@@ -77,14 +78,38 @@ export function Projects({ projects }) {
   const hasPrev = activeIndex > 0;
   const hasNext = activeIndex < count - 1;
 
-  // Preload project preview images so transitions never flash
+  const prevIndexRef = useRef(0);
+
+  // Notify global floating presenter when visitor switches projects in the carousel
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (prevIndexRef.current === activeIndex) return;
+    prevIndexRef.current = activeIndex;
+    const current = items[activeIndex];
+    if (current) {
+      window.dispatchEvent(
+        new CustomEvent('portfolio:project-change', {
+          detail: {
+            index: activeIndex,
+            title: current.title,
+            direction,
+          },
+        }),
+      );
+    }
+  }, [activeIndex, direction, items]);
+
+  // Preload both dark and light preview images for every project so crossfades never flash
   useEffect(() => {
     items.forEach((project) => {
-      const src = project.previewImages?.dark || project.image;
-      if (src) {
+      const sources = [
+        project.darkImage || project.previewImages?.dark || project.image,
+        project.lightImage || project.previewImages?.light,
+      ].filter(Boolean);
+      sources.forEach((src) => {
         const img = new Image();
         img.src = src;
-      }
+      });
     });
   }, [items]);
 
@@ -173,12 +198,16 @@ export function Projects({ projects }) {
   };
 
   // Accessible inspection modal open/close + focus trap
-  const handleOpenInspect = useCallback((project, triggerEl) => {
+  const handleOpenInspect = useCallback((project, triggerEl, initialView = 'dark') => {
     returnFocusRef.current = triggerEl || document.activeElement;
+    const modalImage =
+      initialView === 'light'
+        ? project.images?.light || project.lightImage || project.image
+        : project.images?.dark || project.darkImage || project.image;
     setInspected({
       project,
-      view: 'dark',
-      image: project.images?.dark || project.image,
+      view: initialView,
+      image: modalImage,
     });
   }, []);
 
@@ -231,12 +260,28 @@ export function Projects({ projects }) {
 
   if (!activeProject) return null;
 
-  const previewSrc = activeProject.previewImages?.dark || activeProject.image;
+  const darkPreviewSrc =
+    activeProject.darkImage || activeProject.previewImages?.dark || activeProject.image;
+  const lightPreviewSrc =
+    activeProject.lightImage || activeProject.previewImages?.light || null;
+  const hasDualPreview = Boolean(
+    darkPreviewSrc && lightPreviewSrc && darkPreviewSrc !== lightPreviewSrc,
+  );
+  const activePreviewMode =
+    hasDualPreview && previewModes[activeProject.id] === 'light' ? 'light' : 'dark';
+  const previewSrc =
+    activePreviewMode === 'light' && lightPreviewSrc ? lightPreviewSrc : darkPreviewSrc;
   const previewRatio =
     activeProject.previewWidth && activeProject.previewHeight
       ? activeProject.previewWidth / activeProject.previewHeight
       : 1.6;
   const isComingSoon = Boolean(activeProject.comingSoon);
+
+  const setActivePreviewMode = (mode) => {
+    setPreviewModes((prev) =>
+      prev[activeProject.id] === mode ? prev : { ...prev, [activeProject.id]: mode },
+    );
+  };
 
   return (
     <section
@@ -277,25 +322,68 @@ export function Projects({ projects }) {
                 initial={prefersReduced ? false : 'enter'}
                 animate={prefersReduced ? undefined : 'center'}
                 exit={prefersReduced ? undefined : 'exit'}
-                onClick={(event) => handleOpenInspect(activeProject, event.currentTarget)}
-                aria-label={`Inspect ${activeProject.title} full preview`}
+                onClick={(event) =>
+                  handleOpenInspect(activeProject, event.currentTarget, activePreviewMode)
+                }
+                aria-label={`Inspect ${activeProject.title} ${activePreviewMode} preview`}
               >
-                <img
-                  src={previewSrc}
-                  alt={`${activeProject.title} website preview`}
-                  width={activeProject.previewWidth || 1520}
-                  height={activeProject.previewHeight || 935}
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                  className="proj-agency-img"
-                />
+                <AnimatePresence initial={false}>
+                  <motion.img
+                    key={previewSrc}
+                    src={previewSrc}
+                    alt={`${activeProject.title} ${activePreviewMode} interface preview`}
+                    width={activeProject.previewWidth || 1520}
+                    height={activeProject.previewHeight || 935}
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                    className="proj-agency-img proj-agency-img--layered"
+                    initial={prefersReduced ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={prefersReduced ? undefined : { opacity: 0 }}
+                    transition={{ duration: 0.34, ease: EASE }}
+                  />
+                </AnimatePresence>
                 <span className="proj-agency-inspect-pill" aria-hidden="true">
                   <Maximize2 size={13} />
                 </span>
               </motion.button>
             </AnimatePresence>
           </div>
+
+          {hasDualPreview ? (
+            <div
+              className="proj-preview-mode-bar"
+              role="group"
+              aria-label={`${activeProject.title} preview appearance`}
+            >
+              <button
+                type="button"
+                aria-pressed={activePreviewMode === 'dark'}
+                className={
+                  activePreviewMode === 'dark'
+                    ? 'proj-preview-mode-btn proj-preview-mode-btn--active'
+                    : 'proj-preview-mode-btn'
+                }
+                onClick={() => setActivePreviewMode('dark')}
+              >
+                Dark
+              </button>
+              <span className="proj-preview-mode-sep" aria-hidden="true">/</span>
+              <button
+                type="button"
+                aria-pressed={activePreviewMode === 'light'}
+                className={
+                  activePreviewMode === 'light'
+                    ? 'proj-preview-mode-btn proj-preview-mode-btn--active'
+                    : 'proj-preview-mode-btn'
+                }
+                onClick={() => setActivePreviewMode('light')}
+              >
+                Light
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {/* Right Side: Editorial Project Information */}
