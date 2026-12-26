@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+  <circle cx="40" cy="10" r="6" fill="#0B0B0D" stroke="rgba(255, 255, 255, 0.3)" stroke-width="1.8" />
+  <path
+    d="M40 20 C64 20, 74 29, 74 49.5 C74 70, 64 78, 40 78 C16 78, 6 70, 6 49.5 C6 29, 16 20, 40 20 Z"
+    fill="#0B0B0D"
+    stroke="rgba(255, 255, 255, 0.3)"
+    stroke-width="2"
+  />
+  <circle cx="28" cy="50.5" r="10.8" fill="#FFFFFF" />
+  <circle cx="52" cy="50.5" r="10.8" fill="#FFFFFF" />
+</svg>
