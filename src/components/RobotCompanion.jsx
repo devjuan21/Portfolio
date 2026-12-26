@@ -108,6 +108,7 @@ const SECTION_PRESENTER = {
 const INTERACTIVE_SELECTOR = 'a, button, input, textarea, [role="button"]';
 const HYSTERESIS_PX = 80;
 const SECTION_STABILIZE_MS = 450;
+const INACTIVITY_SLEEP_MS = 20000;
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -203,6 +204,14 @@ export function RobotCompanion({ ready = true }) {
    */
   const [botState, setBotState] = useState('idle');
   const botStateRef = useRef('idle');
+
+  /**
+   * Coordinated activity / sleep lifecycle:
+   * 'active' | 'idle' | 'sleeping' | 'hidden' | 'waking' | 'presenting'
+   */
+  const [sleepState, setSleepState] = useState('active');
+  const sleepStateRef = useRef('active');
+  const isSleepingRef = useRef(false);
 
   const [stableSection, setStableSection] = useState('home');
   const stableSectionRef = useRef('home');
@@ -302,6 +311,15 @@ export function RobotCompanion({ ready = true }) {
   const returnIdleTimerRef = useRef(null);
   const scrollStopTimerRef = useRef(null);
   const sectionStabilizeTimerRef = useRef(null);
+  const inactivityTimerRef = useRef(null);
+  const wakeSettleTimerRef = useRef(null);
+  const lastActivityResetRef = useRef(0);
+
+  const setSleepStateSafe = useCallback((next) => {
+    if (sleepStateRef.current === next) return;
+    sleepStateRef.current = next;
+    setSleepState(next);
+  }, []);
 
   const triggerAccentPulse = useCallback(
     (ms = 800) => {
@@ -353,8 +371,13 @@ export function RobotCompanion({ ready = true }) {
       rawAntennaY.set(0);
 
       returnIdleTimerRef.current = scheduleTimeout(() => {
-        if (!hoveredRef.current && botStateRef.current === 'returningToIdle') {
+        if (
+          !hoveredRef.current &&
+          !isSleepingRef.current &&
+          botStateRef.current === 'returningToIdle'
+        ) {
           setStateSafe('idle');
+          setSleepStateSafe('idle');
           setEyeMode('open');
         }
         returnIdleTimerRef.current = null;
@@ -385,6 +408,7 @@ export function RobotCompanion({ ready = true }) {
 
       const dir = getDirTowardContent();
       setStateSafe(preset.state);
+      setSleepStateSafe('presenting');
       lastInteractionRef.current = Date.now();
 
       if (!prefersReduced) {
@@ -654,19 +678,29 @@ export function RobotCompanion({ ready = true }) {
       const amp = hoveredRef.current ? 0.35 : 1;
       const speedRatio = clamp(Math.abs(velXRef.current) / 420, 0, 1);
 
-      // Gentle vertical harmonic floating + slight buoyant lift while gliding
-      const fy =
-        (Math.sin(elapsed * 1.24) * 3.8 +
-          Math.sin(elapsed * 0.57 + 1.1) * 1.6 +
-          Math.cos(elapsed * 0.31) * 0.8) *
-          amp -
-        speedRatio * 4.0;
+      let fy;
+      let frot;
+      let fscale;
+      if (isSleepingRef.current) {
+        // Calm, slower, smaller sleeping breath & gentle drift
+        fy = Math.sin(elapsed * 0.72) * 1.8;
+        frot = Math.sin(elapsed * 0.45) * 0.65;
+        fscale = 1 + Math.sin(elapsed * 0.72) * 0.018;
+      } else {
+        // Gentle vertical harmonic floating + slight buoyant lift while gliding
+        fy =
+          (Math.sin(elapsed * 1.24) * 3.8 +
+            Math.sin(elapsed * 0.57 + 1.1) * 1.6 +
+            Math.cos(elapsed * 0.31) * 0.8) *
+            amp -
+          speedRatio * 4.0;
 
-      const frot =
-        (Math.sin(elapsed * 0.73 + 2.1) * 1.3 +
-          Math.cos(elapsed * 0.41) * 0.65) *
-        amp;
-      const fscale = 1 + Math.sin(elapsed * 0.89) * 0.011 * amp;
+        frot =
+          (Math.sin(elapsed * 0.73 + 2.1) * 1.3 +
+            Math.cos(elapsed * 0.41) * 0.65) *
+          amp;
+        fscale = 1 + Math.sin(elapsed * 0.89) * 0.011 * amp;
+      }
       const travelTilt = clamp(velXRef.current * 0.014, -8.5, 8.5);
 
       travelX.set(currentXRef.current);
@@ -826,20 +860,20 @@ export function RobotCompanion({ ready = true }) {
       const delay = 2900 + Math.random() * 3500;
       blinkId = scheduleTimeout(() => {
         if (!mounted) return;
-        if (tabHiddenRef.current) {
+        if (tabHiddenRef.current || isSleepingRef.current) {
           scheduleBlink();
           return;
         }
         setEyeMode('blink');
         scheduleTimeout(() => {
-          if (!mounted) return;
+          if (!mounted || isSleepingRef.current) return;
           setEyeMode(hoveredRef.current ? 'hover' : 'open');
           if (Math.random() < 0.2 && !hoveredRef.current) {
             scheduleTimeout(() => {
-              if (!mounted || tabHiddenRef.current) return;
+              if (!mounted || tabHiddenRef.current || isSleepingRef.current) return;
               setEyeMode('blink');
               scheduleTimeout(() => {
-                if (!mounted) return;
+                if (!mounted || isSleepingRef.current) return;
                 setEyeMode(hoveredRef.current ? 'hover' : 'open');
                 scheduleBlink();
               }, 115);
@@ -858,6 +892,7 @@ export function RobotCompanion({ ready = true }) {
         const inactiveMs = Date.now() - lastInteractionRef.current;
         if (
           !tabHiddenRef.current &&
+          !isSleepingRef.current &&
           !hoveredRef.current &&
           botStateRef.current === 'idle' &&
           inactiveMs > 3000
@@ -1118,6 +1153,180 @@ export function RobotCompanion({ ready = true }) {
     triggerAccentPulse,
   ]);
 
+  // =========================================================================
+  // 8. SMART SLEEPING (20s inactivity + Page Visibility API) & WAKE-UP
+  // =========================================================================
+  const enterSleep = useCallback(
+    (mode = 'sleeping') => {
+      if (introActiveRef.current) return;
+      clearScheduledTimeout(wakeSettleTimerRef.current);
+      clearScheduledTimeout(returnIdleTimerRef.current);
+      isSleepingRef.current = true;
+      setSleepStateSafe(mode);
+      setStateSafe(mode);
+      setEyeMode('sleep');
+      setBubbleText(null);
+
+      if (!prefersReduced) {
+        rawEyeX.set(0);
+        rawEyeY.set(1.2);
+        rawPresentRotate.set(7.5);
+        rawPresentY.set(3.5);
+        rawAntennaX.set(0);
+        rawAntennaY.set(1.4);
+      }
+    },
+    [
+      clearScheduledTimeout,
+      prefersReduced,
+      rawAntennaX,
+      rawAntennaY,
+      rawEyeX,
+      rawEyeY,
+      rawPresentRotate,
+      rawPresentY,
+      setSleepStateSafe,
+      setStateSafe,
+    ],
+  );
+
+  const scheduleInactivitySleep = useCallback(() => {
+    clearScheduledTimeout(inactivityTimerRef.current);
+    if (!ready || tabHiddenRef.current) return;
+    inactivityTimerRef.current = scheduleTimeout(() => {
+      if (!tabHiddenRef.current && !introActiveRef.current) {
+        enterSleep('sleeping');
+      }
+      inactivityTimerRef.current = null;
+    }, INACTIVITY_SLEEP_MS);
+  }, [clearScheduledTimeout, enterSleep, ready, scheduleTimeout]);
+
+  const wakeUp = useCallback(
+    ({ fromTabReturn = false, clientX = null, clientY = null } = {}) => {
+      if (!isSleepingRef.current) return;
+      isSleepingRef.current = false;
+      lastInteractionRef.current = Date.now();
+      setSleepStateSafe('waking');
+      setStateSafe('waking');
+      setEyeMode('open');
+      triggerAccentPulse(750);
+
+      if (!prefersReduced) {
+        rawPresentRotate.set(0);
+        rawPresentY.set(0);
+        rawAntennaX.set(0);
+        rawAntennaY.set(0);
+        setGestureTick((prev) => ({ id: prev.id + 1, type: 'wake' }));
+
+        if (clientX !== null && clientY !== null && botRef.current) {
+          const r = botRef.current.getBoundingClientRect();
+          const dx = clientX - (r.left + r.width / 2);
+          const dy = clientY - (r.top + r.height / 2);
+          const dist = Math.hypot(dx, dy) || 1;
+          rawEyeX.set(clamp((dx / Math.max(dist, 130)) * 3.0, -3.0, 3.0));
+          rawEyeY.set(clamp((dy / Math.max(dist, 130)) * 2.0, -2.0, 2.0));
+        } else {
+          const dir = getDirTowardContent();
+          rawEyeX.set(dir * 2.2);
+          rawEyeY.set(-0.8);
+        }
+      }
+
+      clearScheduledTimeout(wakeSettleTimerRef.current);
+      wakeSettleTimerRef.current = scheduleTimeout(() => {
+        if (isSleepingRef.current) return;
+        rawEyeX.set(0);
+        rawEyeY.set(0);
+        setSleepStateSafe('active');
+        if (fromTabReturn) {
+          presentSection(stableSectionRef.current, { forceBubble: false });
+        } else {
+          setStateSafe('idle');
+        }
+        scheduleInactivitySleep();
+        wakeSettleTimerRef.current = null;
+      }, 560);
+    },
+    [
+      clearScheduledTimeout,
+      getDirTowardContent,
+      prefersReduced,
+      presentSection,
+      rawAntennaX,
+      rawAntennaY,
+      rawEyeX,
+      rawEyeY,
+      rawPresentRotate,
+      rawPresentY,
+      scheduleInactivitySleep,
+      scheduleTimeout,
+      setSleepStateSafe,
+      setStateSafe,
+      triggerAccentPulse,
+    ],
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !ready) return undefined;
+
+    const recordActivity = (event) => {
+      const now = Date.now();
+      lastInteractionRef.current = now;
+      if (isSleepingRef.current) {
+        wakeUp({
+          clientX: typeof event?.clientX === 'number' ? event.clientX : null,
+          clientY: typeof event?.clientY === 'number' ? event.clientY : null,
+        });
+        return;
+      }
+      // Throttle inactivity timer resets to at most once every 350ms
+      if (now - lastActivityResetRef.current > 350) {
+        lastActivityResetRef.current = now;
+        if (sleepStateRef.current === 'idle') {
+          setSleepStateSafe('active');
+        }
+        scheduleInactivitySleep();
+      }
+    };
+
+    const onVisibility = () => {
+      const hidden = document.visibilityState === 'hidden' || document.hidden;
+      tabHiddenRef.current = hidden;
+      if (hidden) {
+        clearScheduledTimeout(inactivityTimerRef.current);
+        enterSleep('hidden');
+      } else {
+        wakeUp({ fromTabReturn: true });
+      }
+    };
+
+    scheduleInactivitySleep();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pointermove', recordActivity, { passive: true });
+    window.addEventListener('pointerdown', recordActivity, { passive: true });
+    window.addEventListener('scroll', recordActivity, { passive: true });
+    window.addEventListener('keydown', recordActivity, { passive: true });
+    window.addEventListener('touchstart', recordActivity, { passive: true });
+
+    return () => {
+      clearScheduledTimeout(inactivityTimerRef.current);
+      clearScheduledTimeout(wakeSettleTimerRef.current);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pointermove', recordActivity);
+      window.removeEventListener('pointerdown', recordActivity);
+      window.removeEventListener('scroll', recordActivity);
+      window.removeEventListener('keydown', recordActivity);
+      window.removeEventListener('touchstart', recordActivity);
+    };
+  }, [
+    clearScheduledTimeout,
+    enterSleep,
+    ready,
+    scheduleInactivitySleep,
+    setSleepStateSafe,
+    wakeUp,
+  ]);
+
   const handleHoverStart = () => {
     if (isTouchRef.current) return;
     hoveredRef.current = true;
@@ -1148,7 +1357,7 @@ export function RobotCompanion({ ready = true }) {
   };
 
   const eyeScaleY =
-    eyeMode === 'blink'
+    eyeMode === 'blink' || eyeMode === 'sleep'
       ? 0.08
       : eyeMode === 'click'
         ? 0.72
@@ -1163,8 +1372,24 @@ export function RobotCompanion({ ready = true }) {
   const eyeScaleX =
     eyeMode === 'click' ? 1.12 : eyeMode === 'hover' ? 1.03 : 1;
 
+  const eyeTransitionDuration =
+    eyeMode === 'sleep'
+      ? 0.48
+      : eyeMode === 'blink'
+        ? 0.1
+        : sleepState === 'waking'
+          ? 0.34
+          : 0.18;
+
   const getGestureAnimate = () => {
     if (prefersReduced || gestureTick.id === 0) return undefined;
+    if (gestureTick.type === 'wake') {
+      return {
+        scaleX: [1, 0.94, 1.07, 1],
+        scaleY: [1, 1.09, 0.95, 1],
+        y: [0, -7, 1, 0],
+      };
+    }
     if (gestureTick.type === 'wave') {
       return {
         rotate: [0, -9, 7, -4, 0],
@@ -1200,6 +1425,7 @@ export function RobotCompanion({ ready = true }) {
         .filter(Boolean)
         .join(' ')}
       data-bot-state={botState}
+      data-bot-sleep={sleepState}
       data-bot-section={stableSection}
       data-bot-loading={introActive ? 'true' : 'false'}
       aria-live="polite"
@@ -1215,6 +1441,13 @@ export function RobotCompanion({ ready = true }) {
           y: prefersReduced ? 0 : combinedY,
         }}
       >
+        {sleepState === 'sleeping' && !prefersReduced ? (
+          <div className="robot-zzz-layer" aria-hidden="true">
+            <span className="robot-zzz-glyph robot-zzz-glyph--1">z</span>
+            <span className="robot-zzz-glyph robot-zzz-glyph--2">Z</span>
+          </div>
+        ) : null}
+
         <AnimatePresence>
           {bubbleText ? (
             <motion.div
@@ -1317,7 +1550,7 @@ export function RobotCompanion({ ready = true }) {
                   }}
                   animate={{ scaleX: eyeScaleX, scaleY: eyeScaleY }}
                   transition={{
-                    duration: eyeMode === 'blink' ? 0.1 : 0.18,
+                    duration: eyeTransitionDuration,
                     ease: EASE,
                   }}
                 />
@@ -1333,7 +1566,7 @@ export function RobotCompanion({ ready = true }) {
                   }}
                   animate={{ scaleX: eyeScaleX, scaleY: eyeScaleY }}
                   transition={{
-                    duration: eyeMode === 'blink' ? 0.1 : 0.18,
+                    duration: eyeTransitionDuration,
                     ease: EASE,
                   }}
                 />
