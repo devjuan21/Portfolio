@@ -214,6 +214,8 @@ export function RobotCompanion({ ready = true }) {
   const [bubbleAlignRight, setBubbleAlignRight] = useState(false);
   const [certViewerOpen, setCertViewerOpen] = useState(false);
   const certViewerOpenRef = useRef(false);
+  const [introActive, setIntroActive] = useState(!ready);
+  const introActiveRef = useRef(!ready);
   const [gestureTick, setGestureTick] = useState({ id: 0, type: 'none' });
 
   const isTouchRef = useRef(false);
@@ -239,6 +241,12 @@ export function RobotCompanion({ ready = true }) {
   const idleFloatRotate = useMotionValue(0);
   const idleFloatScale = useMotionValue(1);
 
+  // Seamless loading-screen -> companion handoff offsets (single robot, never unmounts)
+  const rawIntroY = useMotionValue(0);
+  const rawIntroScale = useMotionValue(1);
+  const introY = useSpring(rawIntroY, { stiffness: 86, damping: 18, mass: 0.8 });
+  const introScale = useSpring(rawIntroScale, { stiffness: 110, damping: 20, mass: 0.65 });
+
   // Presentation & interaction offsets (ONLY eyes, tilt, micro-bob — NEVER overrides travelX!)
   const rawPresentY = useMotionValue(0);
   const rawPresentRotate = useMotionValue(0);
@@ -255,10 +263,17 @@ export function RobotCompanion({ ready = true }) {
   const antennaY = useSpring(rawAntennaY, EYE_SPRING);
 
   // Clean transform composition: each axis has non-competing contributors
-  const combinedY = useTransform([idleFloatY, presentY], ([fy, py]) => fy + py);
+  const combinedY = useTransform(
+    [idleFloatY, presentY, introY],
+    ([fy, py, iy]) => fy + py + iy,
+  );
   const combinedRotate = useTransform(
     [idleFloatRotate, presentRotate],
     ([fr, pr]) => fr + pr,
+  );
+  const combinedScale = useTransform(
+    [idleFloatScale, introScale],
+    ([fs, is]) => fs * is,
   );
 
   const scheduleTimeout = useCallback((fn, delay) => {
@@ -434,9 +449,11 @@ export function RobotCompanion({ ready = true }) {
       if (typeof window === 'undefined') return;
       const bounds = getHorizontalBounds(botRef.current);
       boundsRef.current = bounds;
-      const mappedX = certViewerOpenRef.current
-        ? bounds.maxX
-        : bounds.minX + getScrollProgress() * (bounds.maxX - bounds.minX);
+      const mappedX = introActiveRef.current
+        ? Math.max(bounds.minX, (window.innerWidth - bounds.width) / 2)
+        : certViewerOpenRef.current
+          ? bounds.maxX
+          : bounds.minX + getScrollProgress() * (bounds.maxX - bounds.minX);
       targetXRef.current = mappedX;
       if (snap || prefersReduced) {
         currentXRef.current = mappedX;
@@ -463,17 +480,125 @@ export function RobotCompanion({ ready = true }) {
     };
   }, [syncHorizontalScrollTarget]);
 
-  // Welcome presentation once PageLoader finishes on initial load
+  // Loading-screen choreography: robot enters centered above "Juan.", watches letters
+  // reveal left-to-right, blinks & welcomes, then glides seamlessly into companion spot
   useEffect(() => {
-    if (!ready || typeof window === 'undefined') return undefined;
-    if (presentedSectionsRef.current.has(stableSectionRef.current)) {
+    if (typeof window === 'undefined') return undefined;
+
+    if (prefersReduced) {
+      introActiveRef.current = false;
+      setIntroActive(false);
+      rawIntroY.set(0);
+      rawIntroScale.set(1);
+      syncHorizontalScrollTarget(true);
       return undefined;
     }
-    const id = scheduleTimeout(() => {
-      presentSection(stableSectionRef.current);
-    }, 620);
-    return () => clearScheduledTimeout(id);
-  }, [clearScheduledTimeout, presentSection, ready, scheduleTimeout]);
+
+    const bounds = getHorizontalBounds(botRef.current);
+    boundsRef.current = bounds;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const bottomPx = vw <= 640 ? 46 : vw <= 900 ? 60 : 76;
+    const centerX = Math.max(bounds.minX, (vw - bounds.width) / 2);
+    // Position robot cleanly inside .echo-loader-robot-slot above the "Juan." wordmark
+    const slotCenterY = vh * 0.5 - 64;
+    const companionRestY = vh - bottomPx - 29;
+    const offsetY = slotCenterY - companionRestY;
+
+    if (!ready) {
+      introActiveRef.current = true;
+      setIntroActive(true);
+      setStateSafe('welcoming');
+
+      // Snap initial center stage position immediately so robot fades in right on stage
+      targetXRef.current = centerX;
+      currentXRef.current = centerX;
+      velXRef.current = 0;
+      travelX.set(centerX);
+      rawIntroY.set(offsetY);
+      introY.jump(offsetY);
+      rawIntroScale.set(1.28);
+      introScale.jump(1.28);
+
+      // Step 1: Natural blink & subtle curious tilt as "Juan." begins writing
+      const t1 = scheduleTimeout(() => {
+        setEyeMode('blink');
+        rawPresentRotate.set(-5.5);
+      }, 360);
+      const t2 = scheduleTimeout(() => {
+        setEyeMode('open');
+        // Track downward-left toward the first letter "J"
+        rawEyeX.set(-2.5);
+        rawEyeY.set(2.5);
+      }, 490);
+      // Step 2: Eyes glide left-to-right following "J -> u -> a -> n -> ."
+      const t3 = scheduleTimeout(() => {
+        rawEyeX.set(0);
+        rawEyeY.set(2.6);
+        rawPresentRotate.set(2.5);
+      }, 760);
+      const t4 = scheduleTimeout(() => {
+        rawEyeX.set(2.6);
+        rawEyeY.set(2.4);
+        rawPresentRotate.set(5.0);
+      }, 1020);
+      // Step 3: Welcoming reaction once full "Juan." wordmark is complete
+      const t5 = scheduleTimeout(() => {
+        rawEyeX.set(0);
+        rawEyeY.set(0);
+        rawPresentRotate.set(0);
+        triggerAccentPulse(800);
+        setGestureTick((prev) => ({ id: prev.id + 1, type: 'wave' }));
+      }, 1360);
+
+      return () => {
+        clearScheduledTimeout(t1);
+        clearScheduledTimeout(t2);
+        clearScheduledTimeout(t3);
+        clearScheduledTimeout(t4);
+        clearScheduledTimeout(t5);
+      };
+    }
+
+    // Loader just completed: glide seamlessly from center stage to companion resting position
+    if (introActiveRef.current) {
+      const mappedX =
+        bounds.minX + getScrollProgress() * (bounds.maxX - bounds.minX);
+      targetXRef.current = mappedX;
+      rawIntroY.set(0);
+      rawIntroScale.set(1);
+      rawEyeX.set(0);
+      rawEyeY.set(0);
+      rawPresentRotate.set(0);
+
+      const settleId = scheduleTimeout(() => {
+        introActiveRef.current = false;
+        setIntroActive(false);
+        if (!presentedSectionsRef.current.has(stableSectionRef.current)) {
+          presentSection(stableSectionRef.current);
+        }
+      }, 760);
+
+      return () => clearScheduledTimeout(settleId);
+    }
+
+    return undefined;
+  }, [
+    clearScheduledTimeout,
+    prefersReduced,
+    presentSection,
+    rawEyeX,
+    rawEyeY,
+    rawIntroScale,
+    rawIntroY,
+    rawPresentRotate,
+    ready,
+    scheduleTimeout,
+    setStateSafe,
+    syncHorizontalScrollTarget,
+    travelX,
+    triggerAccentPulse,
+  ]);
 
   // =========================================================================
   // 3. SINGLE UNIFIED 60FPS LOOP (Scroll X Spring + Idle Vertical Float)
@@ -1067,13 +1192,16 @@ export function RobotCompanion({ ready = true }) {
 
   const content = (
     <div
-      className={
-        certViewerOpen
-          ? 'robot-companion-anchor robot-companion-anchor--cert-open'
-          : 'robot-companion-anchor'
-      }
+      className={[
+        'robot-companion-anchor',
+        certViewerOpen ? 'robot-companion-anchor--cert-open' : '',
+        introActive ? 'robot-companion-anchor--loading' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       data-bot-state={botState}
       data-bot-section={stableSection}
+      data-bot-loading={introActive ? 'true' : 'false'}
       aria-live="polite"
     >
       <motion.div
@@ -1105,13 +1233,9 @@ export function RobotCompanion({ ready = true }) {
 
         <motion.div
           className="robot-entrance-wrap"
-          initial={prefersReduced ? false : { opacity: 0, y: 24, scale: 0.82 }}
-          animate={
-            ready
-              ? { opacity: 1, y: 0, scale: 1 }
-              : { opacity: 0, y: 24, scale: 0.82 }
-          }
-          transition={{ duration: 0.75, delay: 0.45, ease: EASE }}
+          initial={prefersReduced ? false : { opacity: 0, y: 20, scale: 0.84 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.52, ease: EASE }}
         >
           <motion.button
             ref={botRef}
@@ -1122,7 +1246,7 @@ export function RobotCompanion({ ready = true }) {
                 ? undefined
                 : {
                     rotate: combinedRotate,
-                    scale: idleFloatScale,
+                    scale: combinedScale,
                   }
             }
             whileHover={
