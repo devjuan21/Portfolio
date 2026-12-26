@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { Award } from 'lucide-react';
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -41,6 +42,29 @@ export function Education({ education }) {
                 <h3 className="echo-edu-school">{entry.institution}</h3>
                 <p className="echo-edu-degree">{entry.degree}</p>
                 <p className="echo-edu-location">{entry.location}</p>
+
+                {entry.awards?.length ? (
+                  <ul
+                    className="echo-edu-awards"
+                    aria-label={`${entry.institution} academic awards and honors`}
+                  >
+                    {entry.awards.map((award) => (
+                      <li key={`${award.label}-${award.period || ''}`} className="echo-edu-award-item">
+                        <Award
+                          size={13}
+                          className="echo-edu-award-icon"
+                          aria-hidden="true"
+                        />
+                        <span className="echo-edu-award-label">{award.label}</span>
+                        {award.period ? (
+                          <span className="echo-edu-award-period">
+                            — {award.period}
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             </motion.article>
           ))}

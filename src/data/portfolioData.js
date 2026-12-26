@@ -167,8 +167,9 @@ export const PORTFOLIO_DATA = {
         level: 'College',
         period: '2023 – Present',
         institution: 'Pamantasan ng Lungsod ng Muntinlupa',
-        degree: 'Bachelor of Science in Information Technology',
+        degree: 'Bachelor of Science in Information Technology (BSIT)',
         location: 'Muntinlupa City, Philippines',
+        awards: [{ label: "Dean's Lister" }],
       },
       {
         id: 'shs',
@@ -177,6 +178,10 @@ export const PORTFOLIO_DATA = {
         institution: 'South East Asia Institute of Trade and Technology',
         degree: 'Information and Communications Technology (ICT)',
         location: 'Las Piñas City, Philippines',
+        awards: [
+          { label: 'With High Honors', period: '2021–2022' },
+          { label: 'With Honors', period: '2022–2023' },
+        ],
       },
     ],
   },
