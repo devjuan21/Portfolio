@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AnimatePresence,
   motion,
@@ -211,6 +212,8 @@ export function RobotCompanion({ ready = true }) {
   const [accentPulse, setAccentPulse] = useState(false);
   const [bubbleText, setBubbleText] = useState(null);
   const [bubbleAlignRight, setBubbleAlignRight] = useState(false);
+  const [certViewerOpen, setCertViewerOpen] = useState(false);
+  const certViewerOpenRef = useRef(false);
   const [gestureTick, setGestureTick] = useState({ id: 0, type: 'none' });
 
   const isTouchRef = useRef(false);
@@ -431,8 +434,9 @@ export function RobotCompanion({ ready = true }) {
       if (typeof window === 'undefined') return;
       const bounds = getHorizontalBounds(botRef.current);
       boundsRef.current = bounds;
-      const progress = getScrollProgress();
-      const mappedX = bounds.minX + progress * (bounds.maxX - bounds.minX);
+      const mappedX = certViewerOpenRef.current
+        ? bounds.maxX
+        : bounds.minX + getScrollProgress() * (bounds.maxX - bounds.minX);
       targetXRef.current = mappedX;
       if (snap || prefersReduced) {
         currentXRef.current = mappedX;
@@ -609,10 +613,13 @@ export function RobotCompanion({ ready = true }) {
       if (Math.abs(delta) < 0.5) return;
 
       // 1) Update monotonic horizontal travel target from overall page scroll progress
+      //    (Keep corner parking while certificate viewer overlay is open)
       const bounds = getHorizontalBounds(botRef.current);
       boundsRef.current = bounds;
       const progress = getScrollProgress();
-      const mappedX = bounds.minX + progress * (bounds.maxX - bounds.minX);
+      const mappedX = certViewerOpenRef.current
+        ? bounds.maxX
+        : bounds.minX + progress * (bounds.maxX - bounds.minX);
       targetXRef.current = mappedX;
 
       if (prefersReduced) {
@@ -888,21 +895,49 @@ export function RobotCompanion({ ready = true }) {
 
     const onCertOpen = (event) => {
       const isOpen = Boolean(event?.detail?.open);
-      if (!isOpen) return;
-      const dir = getDirTowardContent();
+      const phase = event?.detail?.phase;
+      const wasOpen = certViewerOpenRef.current;
+      certViewerOpenRef.current = isOpen;
+      setCertViewerOpen(isOpen);
+
+      const bounds = getHorizontalBounds(botRef.current);
+      boundsRef.current = bounds;
+
+      if (isOpen) {
+        // Park smoothly in bottom-right corner above the modal backdrop, clear of controls
+        targetXRef.current = bounds.maxX;
+        if (prefersReduced) {
+          currentXRef.current = bounds.maxX;
+          travelX.set(bounds.maxX);
+        }
+      } else {
+        // Restore normal scroll-mapped horizontal position smoothly after closing
+        const mappedX =
+          bounds.minX + getScrollProgress() * (bounds.maxX - bounds.minX);
+        targetXRef.current = mappedX;
+        if (prefersReduced) {
+          currentXRef.current = mappedX;
+          travelX.set(mappedX);
+        }
+        return;
+      }
+
+      // Only play the excited opening reaction once when opening starts
+      if (wasOpen && phase !== 'opening') return;
       lastInteractionRef.current = Date.now();
       setStateSafe('excited');
       setEyeMode('excited');
       triggerAccentPulse(1200);
 
       if (!prefersReduced) {
-        rawEyeX.set(dir * 2.8);
+        rawEyeX.set(-2.8);
         rawEyeY.set(-1.8);
-        rawPresentRotate.set(dir * 7.0);
+        rawPresentRotate.set(-7.0);
         rawPresentY.set(-7);
         setGestureTick((prev) => ({ id: prev.id + 1, type: 'celebrate' }));
       }
 
+      setBubbleAlignRight(true);
       showBubble('Proud of this one!', 2400);
 
       scheduleTimeout(() => {
@@ -915,11 +950,33 @@ export function RobotCompanion({ ready = true }) {
       }, 1050);
     };
 
+    const onCertNav = (event) => {
+      const dir = event?.detail?.direction || 1;
+      lastInteractionRef.current = Date.now();
+      setStateSafe('curious');
+      triggerAccentPulse(650);
+      if (!prefersReduced) {
+        rawEyeX.set(-2.8);
+        rawEyeY.set(dir > 0 ? -1.4 : -0.6);
+        rawPresentRotate.set(dir > 0 ? -6.0 : -3.5);
+        setGestureTick((prev) => ({ id: prev.id + 1, type: 'present' }));
+      }
+      scheduleTimeout(() => {
+        if (botStateRef.current === 'curious' && !hoveredRef.current) {
+          rawEyeX.set(0);
+          rawEyeY.set(0);
+          transitionToIdle(280);
+        }
+      }, 720);
+    };
+
     window.addEventListener('portfolio:project-change', onProjectChange);
     window.addEventListener('portfolio:cert-open', onCertOpen);
+    window.addEventListener('portfolio:cert-nav', onCertNav);
     return () => {
       window.removeEventListener('portfolio:project-change', onProjectChange);
       window.removeEventListener('portfolio:cert-open', onCertOpen);
+      window.removeEventListener('portfolio:cert-nav', onCertNav);
     };
   }, [
     getDirTowardContent,
@@ -932,6 +989,7 @@ export function RobotCompanion({ ready = true }) {
     setStateSafe,
     showBubble,
     transitionToIdle,
+    travelX,
     triggerAccentPulse,
   ]);
 
@@ -1007,9 +1065,13 @@ export function RobotCompanion({ ready = true }) {
     return undefined;
   };
 
-  return (
+  const content = (
     <div
-      className="robot-companion-anchor"
+      className={
+        certViewerOpen
+          ? 'robot-companion-anchor robot-companion-anchor--cert-open'
+          : 'robot-companion-anchor'
+      }
       data-bot-state={botState}
       data-bot-section={stableSection}
       aria-live="polite"
@@ -1158,4 +1220,7 @@ export function RobotCompanion({ ready = true }) {
       </motion.div>
     </div>
   );
+
+  if (typeof document === 'undefined') return content;
+  return createPortal(content, document.body);
 }

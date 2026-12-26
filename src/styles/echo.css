@@ -2141,8 +2141,13 @@ section[id] {
   position: fixed;
   left: 0;
   bottom: 4.75rem;
-  z-index: 110;
+  z-index: 260;
   pointer-events: none;
+  transition: bottom 360ms var(--ease-editorial);
+}
+
+.robot-companion-anchor--cert-open {
+  bottom: 1.35rem;
 }
 
 .robot-travel-stage {
