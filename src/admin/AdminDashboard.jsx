@@ -269,19 +269,64 @@ export function AdminDashboard({
       (s) => [s.device_brand, s.device_model].filter(Boolean).join(' '),
     );
 
-    // Locations
+    // Locations (aggregated per country with visits, unique visitors, cities, recency)
     const countryMap = new Map();
+    const recentThresholdMs = nowMs - 24 * 60 * 60 * 1000;
     sessions.forEach((s) => {
       const country = s.country || 'Unknown';
       const code = s.country_code || null;
       if (!countryMap.has(country)) {
-        countryMap.set(country, { country, code, count: 0 });
+        countryMap.set(country, {
+          country,
+          code,
+          count: 0,
+          visits: 0,
+          visitors: new Set(),
+          activeCount: 0,
+          recentCount: 0,
+          lastActivityAt: null,
+          cityCounts: new Map(),
+        });
       }
-      countryMap.get(country).count += 1;
+      const entry = countryMap.get(country);
+      entry.count += 1;
+      entry.visits += 1;
+      if (s.visitor_id) entry.visitors.add(s.visitor_id);
+
+      const activityIso = s.last_activity_at || s.started_at;
+      const activityMs = activityIso ? new Date(activityIso).getTime() : 0;
+      if (
+        activityIso &&
+        (!entry.lastActivityAt || activityMs > new Date(entry.lastActivityAt).getTime())
+      ) {
+        entry.lastActivityAt = activityIso;
+      }
+      if (!s.ended_at && nowMs - activityMs <= LIVE_TIMEOUT_MS) {
+        entry.activeCount += 1;
+      }
+      if (activityMs >= recentThresholdMs) {
+        entry.recentCount += 1;
+      }
+      const placeLabel = [s.city, s.region].filter(Boolean).join(', ');
+      if (placeLabel) {
+        entry.cityCounts.set(placeLabel, (entry.cityCounts.get(placeLabel) || 0) + 1);
+      }
     });
-    const countries = Array.from(countryMap.values()).sort(
-      (a, b) => b.count - a.count,
-    );
+    const countries = Array.from(countryMap.values())
+      .map((entry) => ({
+        country: entry.country,
+        code: entry.code,
+        count: entry.count,
+        visits: entry.visits,
+        uniqueVisitors: entry.visitors.size,
+        activeCount: entry.activeCount,
+        recentCount: entry.recentCount,
+        lastActivityAt: entry.lastActivityAt,
+        cities: Array.from(entry.cityCounts.entries())
+          .map(([name, count]) => ({ name, count }))
+          .sort((a, b) => b.count - a.count),
+      }))
+      .sort((a, b) => b.count - a.count);
     const cities = countBy(sessions, (s) =>
       s.city ? `${s.city}, ${s.country}` : `${s.country} (Approximate)`,
     );
@@ -953,15 +998,11 @@ export function AdminDashboard({
         {activeTab === 'locations' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <section className="admin-panel">
-              <div className="admin-panel-head">
-                <div>
-                  <h2 className="admin-panel-title">Geographic Visitor Map</h2>
-                  <p className="admin-panel-sub">
-                    Derived from server-side IP geolocation only. Raw IPs and GPS coordinates are never collected or stored.
-                  </p>
-                </div>
-              </div>
-              <WorldVisitorMap countries={metrics.countries} />
+              <WorldVisitorMap
+                locations={metrics.countries}
+                loading={loading}
+                error={error}
+              />
             </section>
 
             <div className="admin-grid-2">
