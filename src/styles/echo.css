@@ -1990,6 +1990,73 @@ section[id] {
   color: var(--ink-text);
 }
 
+.echo-footer-privacy-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.echo-footer-privacy-btn:hover {
+  color: var(--ink-text);
+}
+
+.echo-privacy-dialog {
+  width: 100%;
+  max-width: 520px;
+  background-color: var(--ink-elevated);
+  color: var(--ink-text);
+  border: 1px solid var(--ink-border-strong);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.echo-privacy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.echo-privacy-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.echo-privacy-copy {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.echo-privacy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: #d4d4d0;
+}
+
+.echo-privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ink-border);
+}
+
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
