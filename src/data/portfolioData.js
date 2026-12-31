@@ -82,7 +82,7 @@ export const PORTFOLIO_DATA = {
         id: 'electronics',
         number: '03',
         title: 'Programming & Electronics',
-        items: ['C/C++', 'Arduino'],
+        items: ['Python', 'C/C++', 'Arduino'],
       },
       {
         id: 'tools',

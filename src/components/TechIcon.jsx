@@ -7,6 +7,7 @@ const LOCAL_BRAND_LOGOS = {
   mysql: { src: '/images/skills/mysql.svg', alt: 'MySQL logo' },
   supabase: { src: '/images/skills/supabase.svg', alt: 'Supabase logo' },
   firebase: { src: '/images/skills/firebase.svg', alt: 'Firebase logo' },
+  python: { src: '/images/skills/python.svg', alt: 'Python logo' },
   cpp: { src: '/images/skills/cplusplus.svg', alt: 'C++ logo' },
   arduino: { src: '/images/skills/arduino.svg', alt: 'Arduino logo' },
   git: { src: '/images/skills/git.svg', alt: 'Git logo' },

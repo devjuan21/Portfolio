@@ -13,6 +13,7 @@ const ICON_ID_MAP = {
   'Node.js': 'nodejs',
   Supabase: 'supabase',
   Firebase: 'firebase',
+  Python: 'python',
   'C/C++': 'cpp',
   Arduino: 'arduino',
   ESP32: 'esp32',
